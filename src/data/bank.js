@@ -7,15 +7,15 @@ export const VALUES = ['fr', 'cl', 'gr', 'se', 'jo', 'mn', 'rc', 'cu'];
 
 // Decks. rel = who the deck suits; depth 1 light · 2 personal · 3 deep.
 export const DECKS = [
-  { id: 'base', color: '#C6B7F2', depth: 2, rel: 'all' },
-  { id: 'light', color: '#F2A65A', depth: 1, rel: 'all' },
-  { id: 'deep', color: '#7C7FE0', depth: 3, rel: 'close' },
-  { id: 'couple', color: '#E0708A', depth: 2, rel: 'partner' },
-  { id: 'memory', color: '#E3B341', depth: 2, rel: 'all' },
-  { id: 'taste', color: '#E86F52', depth: 1, rel: 'all' },
-  { id: 'whatif', color: '#5FB3D9', depth: 1, rel: 'all' },
-  { id: 'family', color: '#8DBF6A', depth: 2, rel: 'family' },
-  { id: 'team', color: '#4FB3A9', depth: 1, rel: 'work' },
+  { id: 'base', color: '#2F5D8C', depth: 2, rel: 'all' },
+  { id: 'light', color: '#C98A2B', depth: 1, rel: 'all' },
+  { id: 'deep', color: '#24476E', depth: 3, rel: 'close' },
+  { id: 'couple', color: '#B8394A', depth: 2, rel: 'partner' },
+  { id: 'memory', color: '#A98232', depth: 2, rel: 'all' },
+  { id: 'taste', color: '#C9583A', depth: 1, rel: 'all' },
+  { id: 'whatif', color: '#2C8794', depth: 1, rel: 'all' },
+  { id: 'family', color: '#5E8B3A', depth: 2, rel: 'family' },
+  { id: 'team', color: '#3D7A68', depth: 1, rel: 'work' },
 ];
 
 // [id, deck, depth, tags for each of the 5 options]. Option order matches the text files.

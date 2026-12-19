@@ -9,7 +9,7 @@ import { MODE_COLORS } from './home.js';
 
 function playSheet(deckId) {
   sheet((close) => h('div.stack', h('h2', t('decks.play')),
-    ...['interview', 'self', 'guess'].map((m) => h('button.mode', { type: 'button', onclick: () => { close(); go(`#/new/${m}?deck=${deckId}`); } }, h('span.ic', { style: { background: MODE_COLORS[m] } }, icon({ interview: 'eye', self: 'mirror', guess: 'two' }[m])), h('b', t('mode.' + m)), h('span', t('mode.' + m + '.d'))))));
+    ...['interview', 'self', 'guess'].map((m) => h('button.mode', { type: 'button', onclick: () => { close(); go(`#/new/${m}?deck=${deckId}`); } }, h('span.ic', icon({ interview: 'eye', self: 'mirror', guess: 'two' }[m])), h('b', t('mode.' + m)), h('span', t('mode.' + m + '.d'))))));
 }
 function deckCard({ id, name, about, color, qs, custom }) {
   return h('details.paper', { style: { padding: '0', overflow: 'hidden' } },
@@ -28,7 +28,7 @@ export default function decks() {
   const topic = input({ maxlength: 120, placeholder: t('decks.ai.topic.ph') });
   const out = h('div.stack');
   const builtIn = DECKS.map((d) => deckCard({ id: d.id, name: deckName(d.id), about: deckAbout(d.id), color: d.color, qs: QUESTIONS.filter((q) => q.deck === d.id).map((q) => qText(q.id, '')?.text || q.id) }));
-  const mine = store.decks().map((d) => deckCard({ id: d.id, name: d.name, about: d.focus, color: '#B9A6F5', qs: d.qs.map((q) => q.text), custom: true }));
+  const mine = store.decks().map((d) => deckCard({ id: d.id, name: d.name, about: d.focus, color: '#7A6650', qs: d.qs.map((q) => q.text), custom: true }));
   async function generate(b) {
     b.disabled = true; out.replaceChildren(waitBox(t('decks.ai.wait')));
     try {
@@ -40,7 +40,7 @@ export default function decks() {
       store.saveDeck(deck);
       out.replaceChildren(statusBox('ok', t('decks.ai.done', { name: deck.name })), btn(t('decks.play'), () => playSheet(deck.id), 'lamp'));
       if (!mineBox.firstChild) mineBox.append(h('div.section-h', t('decks.mine')));
-      mineBox.firstChild.after(deckCard({ id: deck.id, name: deck.name, about: deck.focus, color: '#B9A6F5', qs: deck.qs.map((q) => q.text), custom: true }));
+      mineBox.firstChild.after(deckCard({ id: deck.id, name: deck.name, about: deck.focus, color: '#7A6650', qs: deck.qs.map((q) => q.text), custom: true }));
     } catch (e) { out.replaceChildren(statusBox('bad', errorText(e))); }
     b.disabled = false;
   }

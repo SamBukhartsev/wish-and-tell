@@ -4,20 +4,32 @@ import { store } from '../store.js';
 import { icon, iconBtn, menuSheet, confirmSheet, sheet, btn, langPill } from '../ui.js';
 import { render as avatarSvg, baseFigure } from '../avatar.js';
 import { aiReady } from '../ai/index.js';
-import { answeredCount, guessScore } from '../engine.js';
+import { answeredCount, guessScore, bankQuestion } from '../engine.js';
+import { QUESTIONS } from '../data/bank.js';
 import { go } from '../nav.js';
 import { changeLang } from '../lang.js';
 import { BRAND } from '../brand.js';
 
-// Two white figures from the original logo; one keeps a little box behind its back.
-export const HERO = `<svg viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="hw" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#eeebf1"/><stop offset="1" stop-color="#c7c3d2"/></radialGradient></defs>
-<g fill="#F7B538" opacity=".9"><circle cx="90" cy="90" r="6"/><circle cx="560" cy="70" r="5"/><path d="M600 200q2 10 12 12q-10 2-12 12q-2-10-12-12q10-2 12-12z"/><path d="M48 220q2 8 10 10q-8 2-10 10q-2-8-10-10q8-2 10-10z"/></g>
-<g fill="#C6B7F2" opacity=".8"><circle cx="140" cy="40" r="4"/><circle cx="520" cy="250" r="5"/><rect x="40" y="140" width="10" height="10" rx="2" transform="rotate(20 45 145)"/></g>
-<g transform="translate(282 4) scale(.8)"><path d="M0 0h70a14 14 0 0 1 14 14v26a14 14 0 0 1-14 14H24l-14 14v-14H0a14 14 0 0 1-14-14V14A14 14 0 0 1 0 0z" fill="#FBF3E6"/><circle cx="18" cy="27" r="5" fill="#2A1720"/><circle cx="35" cy="27" r="5" fill="#2A1720"/><circle cx="52" cy="27" r="5" fill="#2A1720"/></g>
-<ellipse cx="200" cy="384" rx="78" ry="10" fill="#000" opacity=".25"/><ellipse cx="418" cy="384" rx="78" ry="10" fill="#000" opacity=".25"/>
-<g transform="translate(16 10) scale(.92)"><rect x="158" y="258" width="38" height="116" rx="19" fill="url(#hw)"/><rect x="204" y="258" width="38" height="116" rx="19" fill="url(#hw)"/><rect x="-17" y="0" width="34" height="108" rx="17" fill="url(#hw)" transform="translate(154 180) rotate(16)"/><rect x="-17" y="0" width="34" height="108" rx="17" fill="url(#hw)" transform="translate(246 180) rotate(-30)"/><path d="M150 196Q150 166 180 166H220Q250 166 250 196L246 282Q244 300 226 300H174Q156 300 154 282Z" fill="url(#hw)"/><circle cx="200" cy="100" r="64" fill="url(#hw)"/><ellipse cx="190" cy="102" rx="6" ry="8" fill="#2A1720"/><ellipse cx="226" cy="102" rx="6" ry="8" fill="#2A1720"/><path d="M196 124q14 12 28 0" fill="none" stroke="#2A1720" stroke-width="4" stroke-linecap="round"/><ellipse cx="172" cy="122" rx="9" ry="5" fill="#F49AAC" opacity=".5"/><ellipse cx="240" cy="122" rx="9" ry="5" fill="#F49AAC" opacity=".5"/></g>
-<g transform="translate(236 10) scale(.92)"><g transform="translate(268 262) rotate(8)"><rect x="-26" y="-22" width="52" height="46" rx="7" fill="#F7B538"/><rect x="-5" y="-22" width="10" height="46" fill="#E0708A"/><rect x="-26" y="-4" width="52" height="9" fill="#E0708A"/><path d="M0 -22q-16-18-21-5q5 7 21 5q16-18 21-5q-5 7-21 5z" fill="#E0708A"/></g><rect x="158" y="258" width="38" height="116" rx="19" fill="url(#hw)"/><rect x="204" y="258" width="38" height="116" rx="19" fill="url(#hw)"/><rect x="-17" y="0" width="34" height="108" rx="17" fill="url(#hw)" transform="translate(154 180) rotate(30)"/><rect x="-17" y="0" width="34" height="100" rx="17" fill="url(#hw)" transform="translate(246 180) rotate(10)"/><path d="M150 196Q150 166 180 166H220Q250 166 250 196L246 282Q244 300 226 300H174Q156 300 154 282Z" fill="url(#hw)"/><circle cx="200" cy="100" r="64" fill="url(#hw)"/><ellipse cx="174" cy="102" rx="6" ry="8" fill="#2A1720"/><ellipse cx="210" cy="102" rx="6" ry="8" fill="#2A1720"/><path d="M176 122q14 14 28 2" fill="none" stroke="#2A1720" stroke-width="4" stroke-linecap="round"/><ellipse cx="160" cy="122" rx="9" ry="5" fill="#F49AAC" opacity=".5"/><ellipse cx="228" cy="122" rx="9" ry="5" fill="#F49AAC" opacity=".5"/></g>
-</svg>`;
+// A circular postmark: the one graphic device on the home screen.
+const POSTMARK = `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="30" stroke-width="2.5"/><circle cx="50" cy="50" r="23" stroke-width="1.2"/><path d="M50 37v13l9 6" stroke-width="2.5" stroke-linecap="round"/><path d="M78 30c6 4 12 4 18 0M78 42c6 4 12 4 18 0M78 54c6 4 12 4 18 0M78 66c6 4 12 4 18 0" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+// Today's question: the same for everyone on a given day, taken from the light and personal decks.
+const DAILY = QUESTIONS.filter((q) => q.depth <= 2 && q.deck !== 'team');
+function todaysQuestion() {
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+  const q = DAILY.length ? bankQuestion(DAILY[day % DAILY.length].id, 'n', lang()) : null;
+  return { text: q?.text || '', day: new Date() };
+}
+function hero() {
+  const { text, day } = todaysQuestion();
+  const [w1, w2] = BRAND.name.split('&').map((x) => x.trim());
+  return h('section.hero',
+    h('div.masthead', h('h1.word', w2 ? [w1 + ' ', h('span.amp', '&'), ' ' + w2] : BRAND.name), h('p.tag', t('home.tagline'))),
+    text ? h('figure.stamp.qotd', { style: { margin: '8px 6px 0' } }, h('div.face',
+      h('span.postmark', { html: POSTMARK }),
+      h('p.q', text),
+      h('div.foot', h('span', fmtDate(day.getTime(), lang())), h('span.denom', '?')))) : null);
+}
 
 export const MODE_COLORS = { interview: '#9B86E8', guess: '#E0708A', self: '#4E9FD0', challenge: '#E0708A', reply: '#E0708A' };
 const MODE_ICON = { interview: 'eye', guess: 'two', self: 'mirror', challenge: 'link', reply: 'link' };
@@ -41,8 +53,8 @@ export const openGame = (g) => go(g.done ? `#/result/${g.id}` : `#/play/${g.id}`
 
 export function pickGuessKind() {
   sheet((close) => h('div.stack', h('h2', t('guess.kind.title')), h('p.sub', t('guess.kind.text')),
-    h('button.mode', { type: 'button', onclick: () => { close(); go('#/new/guess'); } }, h('span.ic', { style: { background: MODE_COLORS.guess } }, icon('two')), h('b', t('guess.kind.same')), h('span', t('guess.kind.same.d'))),
-    h('button.mode', { type: 'button', onclick: () => { close(); go('#/new/challenge'); } }, h('span.ic', { style: { background: '#C25B76' } }, icon('link')), h('b', t('guess.kind.link')), h('span', t('guess.kind.link.d')))));
+    h('button.mode', { type: 'button', onclick: () => { close(); go('#/new/guess'); } }, h('span.ic', icon('two')), h('b', t('guess.kind.same')), h('span', t('guess.kind.same.d'))),
+    h('button.mode', { type: 'button', onclick: () => { close(); go('#/new/challenge'); } }, h('span.ic', icon('link')), h('b', t('guess.kind.link')), h('span', t('guess.kind.link.d')))));
 }
 
 export default function home() {
@@ -61,7 +73,7 @@ export default function home() {
   return {
     node: h('div.screen',
       h('header.top', langPill(changeLang), h('span.grow'), iconBtn('cards', t('decks.title'), () => go('#/decks')), iconBtn('gear', t('settings.title'), () => go('#/settings'))),
-      h('section.hero', h('div.art', { html: HERO }), h('h1.word', BRAND.name), h('p.tag', t('home.tagline'))),
+      hero(),
       active ? h('button.note-card', { type: 'button', onclick: () => openGame(active) }, icon('arrowNext', 'flip'), h('div', h('b', t('home.continue', { name: gameLine(active).names })), h('span', t('home.progress', { a: answeredCount(active), b: active.qs.length })))) : null,
       modes,
       aiReady() ? null : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai') }, icon('spark'), h('div', h('b', t('home.ai.title')), h('span', t('home.ai.text')))),
@@ -81,6 +93,6 @@ function moreBtn(g, names) {
   return b;
 }
 function mode(kind, onclick) {
-  return h('button.mode', { type: 'button', onclick }, h('span.ic', { style: { background: MODE_COLORS[kind] } }, icon(MODE_ICON[kind])), h('b', t('mode.' + kind)), h('span', t('mode.' + kind + '.d')));
+  return h('button.mode', { type: 'button', onclick }, h('span.ic', icon(MODE_ICON[kind])), h('b', t('mode.' + kind)), h('span', t('mode.' + kind + '.d')));
 }
 export { btn };

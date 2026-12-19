@@ -36,10 +36,10 @@ export default function setup(mode, query = '') {
   const paintDecks = () => deckBox.querySelectorAll('.dk').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === s.deck)));
   const dk = (id, title, sub, color) => h('button.dk', { type: 'button', 'data-v': id, style: { '--c': color }, onclick: () => { s.deck = id; paintDecks(); } }, h('b', title), h('small', sub));
   for (const id of deckIds) {
-    if (id === 'mix') deckBox.append(dk('mix', t('deck.mix'), t('deck.mix.d'), 'conic-gradient(#C6B7F2,#F2A65A,#E0708A,#5FB3D9,#C6B7F2)'));
+    if (id === 'mix') deckBox.append(dk('mix', t('deck.mix'), t('deck.mix.d'), 'conic-gradient(#2F5D8C,#C98A2B,#B8394A,#2C8794,#2F5D8C)'));
     else { const d = DECKS.find((x) => x.id === id); deckBox.append(dk(id, deckName(id), deckAbout(id), d.color)); }
   }
-  if (mode !== 'guess' && mode !== 'challenge') for (const d of custom) deckBox.append(dk(d.id, d.name, d.focus || t('deck.custom'), '#B9A6F5'));
+  if (mode !== 'guess' && mode !== 'challenge') for (const d of custom) deckBox.append(dk(d.id, d.name, d.focus || t('deck.custom'), '#7A6650'));
   paintDecks();
 
   const fail = (msg, el) => { err.textContent = msg; err.hidden = false; el?.classList.add('err'); el?.focus(); };

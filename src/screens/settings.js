@@ -28,7 +28,7 @@ export default function settings(section) {
         store.set('theme', v || 'auto');
         document.documentElement.dataset.theme = v || 'auto';
         const dark = v === 'dark' || ((v || 'auto') === 'auto' && !matchMedia('(prefers-color-scheme: light)').matches);
-        document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#24131C' : '#EFE5EA');
+        document.querySelectorAll('meta[name=theme-color]').forEach((m) => { m.setAttribute('content', dark ? '#1B2330' : '#D9C6A5'); m.removeAttribute('media'); });
       }));
   }
 
