@@ -1,0 +1,116 @@
+// Creating games and filling their results (offline first, then AI when it is connected).
+import { store } from './store.js';
+import * as E from './engine.js';
+import * as I from './i18n.js';
+import { uid, sha256 } from './util.js';
+import { traitsFromProfile } from './avatar.js';
+import { aiReady, aiFollowups, aiCharacter, aiPortrait, aiGifts } from './ai/index.js';
+
+export async function hashPin(pin, salt) { return sha256(salt + ':' + pin); }
+
+export function newGame({ mode, players, host = null, deck = 'mix', length = 15, lang = I.lang() }) {
+  const id = uid(10);
+  const p0 = players[0];
+  let qs;
+  const custom = deck.startsWith('u_') ? store.deck(deck) : null;
+  if (custom) qs = custom.qs.slice(0, Math.max(length, custom.qs.length)).map((q) => ({ ...q, opts: q.opts.map((o) => ({ ...o })), deck }));
+  else {
+    const used = E.usedIds(store.games(), p0.name);
+    const ids = E.buildSession({ mode, deck, length, rel: p0.rel, used, seed: id });
+    // In the guessing game players take turns answering, so each question speaks to its own player.
+    qs = ids.map((qid, i) => E.bankQuestion(qid, mode === 'guess' ? players[i % 2]?.g : p0.g, lang)).filter(Boolean);
+  }
+  const game = { id, v: 1, mode, lang, deck, length: qs.length, players, host, qs, ans: [], pos: 0, stage: mode === 'guess' ? 'handoff' : null, done: false, res: {}, focus: custom?.focus || '', createdAt: Date.now(), followups: 0 };
+  return store.saveGame(game);
+}
+
+// ——— AI follow-up questions during play (interview and self) ———
+const inflight = new Set();
+export function maybeFollowup(game, onAdded) {
+  if (!aiReady() || !['interview', 'self'].includes(game.mode) || inflight.has(game.id)) return;
+  const answered = E.answeredCount(game);
+  const cap = Math.floor(game.length / 3);
+  if (answered < 3 || answered % 3 !== 0 || (game.followups || 0) >= cap) return;
+  inflight.add(game.id);
+  aiFollowups(game, 2, game.lang).then((qs) => {
+    const g = store.game(game.id); if (!g || g.done || !qs.length) return;
+    const at = Math.min(g.pos + 1, g.qs.length);
+    // Keep the length: drop not-yet-asked bank questions from the end.
+    for (let k = 0; k < qs.length; k++) {
+      const tail = g.qs.length - 1;
+      if (tail > at && g.qs[tail].src === 'bank' && !g.ans[tail]) g.qs.pop();
+    }
+    g.qs.splice(at, 0, ...qs);
+    g.followups = (g.followups || 0) + qs.length;
+    store.saveGame(g); onAdded?.(g);
+  }).catch(() => { /* silent: the bank questions keep the game going */ }).finally(() => inflight.delete(game.id));
+}
+
+// Add more questions after the end ("5 more").
+export async function addMore(game, n = 5) {
+  let extra = [];
+  if (aiReady()) { try { extra = await aiFollowups(game, n, game.lang, { interactive: true }); } catch { extra = []; } }
+  if (extra.length < n) {
+    const usedHere = new Set(game.qs.map((q) => q.id).filter(Boolean));
+    const used = new Set([...E.usedIds(store.games(), game.players[0].name), ...usedHere]);
+    const ids = E.buildSession({ mode: game.mode, deck: 'mix', length: n - extra.length, rel: game.players[0].rel, used, seed: uid(6) }).filter((x) => !usedHere.has(x));
+    extra.push(...ids.map((qid, k) => E.bankQuestion(qid, game.mode === 'guess' ? game.players[(game.qs.length + extra.length + k) % 2]?.g : game.players[0].g, game.lang)).filter(Boolean));
+  }
+  game.qs.push(...extra); game.length = game.qs.length; game.done = false; game.pos = game.ans.length;
+  return store.saveGame(game);
+}
+
+// ——— Results ———
+export function autoAvatar(game, pid, reroll = 0) {
+  const p = game.players.find((x) => x.id === pid) || game.players[0];
+  const prof = E.profile(game, p.id);
+  return { traits: traitsFromProfile(prof, E.seedFor(game, p.id) + reroll * 7919, p.g), title: E.autoTitle(prof, p.g, game.lang), about: E.autoAbout(game, prof, p.g, game.lang), src: 'auto' };
+}
+export function ensureAutoResults(game) {
+  game.res = game.res || {};
+  game.res.avatar = game.res.avatar || {};
+  const who = game.mode === 'guess' ? game.players : game.mode === 'reply' ? [] : [game.players[0]];
+  let changed = false;
+  for (const p of who) if (!game.res.avatar[p.id]) { game.res.avatar[p.id] = autoAvatar(game, p.id); changed = true; }
+  if (game.mode === 'self' && !game.res.portrait) { game.res.portrait = E.offlinePortrait(game, game.lang); changed = true; }
+  if (changed) store.saveGame(game);
+  return game;
+}
+const busy = new Map();
+// Upgrade results with AI in the background; calls back with the updated game.
+export function aiResults(game, onUpdate) {
+  if (!aiReady() || busy.get(game.id)) return null;
+  const jobs = [];
+  const p0 = game.players[0];
+  const auto = (pid) => game.res.avatar?.[pid]?.traits || autoAvatar(game, pid).traits;
+  if (game.mode === 'interview' && game.res.avatar?.[p0.id]?.src !== 'ai') {
+    jobs.push(aiCharacter(game, p0.id, game.lang, auto(p0.id)).then((av) => { const g = store.game(game.id); if (!g) return; g.res.avatar[p0.id] = { ...av, svg: g.res.avatar[p0.id]?.svg }; store.saveGame(g); onUpdate?.(g); }));
+  }
+  if (game.mode === 'self' && game.res.portrait?.auto) {
+    jobs.push(aiPortrait(game, game.lang, auto(p0.id)).then((r) => { const g = store.game(game.id); if (!g) return; g.res.portrait = r.portrait; g.res.avatar[p0.id] = r.avatar; store.saveGame(g); onUpdate?.(g); }));
+  }
+  if (game.mode === 'interview' && !game.res.gifts) {
+    jobs.push(giftsFor(game).then(() => onUpdate?.(store.game(game.id))));
+  }
+  if (!jobs.length) return null;
+  const p = Promise.allSettled(jobs).finally(() => { busy.delete(game.id); onUpdate?.(store.game(game.id)); });
+  busy.set(game.id, p);
+  return p;
+}
+export const aiBusy = (id) => !!busy.get(id);
+export async function giftsFor(game, { force = false, pid } = {}) {
+  const g = store.game(game.id) || game;
+  if (g.res?.gifts && !g.res.gifts.auto && !force) return g.res.gifts;
+  const cur = g.res?.cur || E.guessCurrency(g);
+  const target = pid || (g.mode === 'reply' ? 'c' : g.players[0].id);
+  const gifts = await aiGifts(g, g.lang, cur, target);
+  const fresh = store.game(g.id) || g;
+  fresh.res = fresh.res || {};
+  fresh.res.gifts = gifts; fresh.res.cur = gifts.currency;
+  store.saveGame(fresh);
+  return gifts;
+}
+export function offlineGiftsFor(game) {
+  const g = game.mode === 'reply' ? { ...game, players: [game.players[0]] } : game;
+  return E.offlineGifts(g, game.lang);
+}

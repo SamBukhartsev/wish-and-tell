@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#24131C;display:grid;grid-template-columns:repeat(4,240px);gap:12px;padding:12px}div{width:240px;height:240px;border-radius:18px;overflow:hidden}svg{width:100%;height:100%;display:block}</style>
+<body><script type="module">
+import { render, baseFigure, CATALOG } from '../src/avatar.js';
+const combos = [
+ {scene:'sea',item:'camera',hair:'short',hairColor:'brown',hat:'cap',glasses:'none',top:'tee',pattern:'plain',color:'#5FA8E8',expression:'smile',companion:'none',accents:'sparkles'},
+ {scene:'mountains',item:'compass',hair:'long',hairColor:'blonde',hat:'none',glasses:'round',top:'hoodie',pattern:'stripes',color:'#45B985',expression:'grin',companion:'dog',accents:'stars'},
+ {scene:'forest',item:'plant',hair:'curly',hairColor:'black',hat:'sunhat',glasses:'none',top:'sweater',pattern:'dots',color:'#E5B13F',expression:'laugh',companion:'bird',accents:'leaves'},
+ {scene:'city',item:'laptop',hair:'bun',hairColor:'ginger',hat:'none',glasses:'square',top:'shirt',pattern:'plain',color:'#9A7BDF',expression:'calm',companion:'none',accents:'sparkles'},
+ {scene:'room',item:'mug',hair:'wavy',hairColor:'chestnut',hat:'beanie',glasses:'none',top:'sweater',pattern:'plain',color:'#EF7C99',expression:'dreamy',companion:'cat',accents:'hearts'},
+ {scene:'stage',item:'guitar',hair:'ponytail',hairColor:'pink',hat:'headphones',glasses:'none',top:'tee',pattern:'stripes',color:'#DE5C5C',expression:'wink',companion:'none',accents:'notes'},
+ {scene:'space',item:'balloon',hair:'buzz',hairColor:'silver',hat:'none',glasses:'sun',top:'hoodie',pattern:'plain',color:'#F2944A',expression:'grin',companion:'none',accents:'stars'},
+ {scene:'garden',item:'flowers',hair:'none',hairColor:'blue',hat:'flowers',glasses:'none',top:'tee',pattern:'dots',color:'#E58AB3',expression:'smile',companion:'none',accents:'hearts'},
+ {scene:'room',item:'book',hair:'short',hairColor:'black',hat:'beret',glasses:'round',top:'shirt',pattern:'plain',color:'#5FA8E8',expression:'calm',companion:'none',accents:'stars'},
+ {scene:'city',item:'gamepad',hair:'curly',hairColor:'brown',hat:'cap',glasses:'none',top:'hoodie',pattern:'plain',color:'#45B985',expression:'laugh',companion:'none',accents:'sparkles'},
+ {scene:'sea',item:'icecream',hair:'long',hairColor:'ginger',hat:'sunhat',glasses:'sun',top:'tee',pattern:'stripes',color:'#F2944A',expression:'smile',companion:'dog',accents:'bubbles'},
+ {scene:'stage',item:'microphone',hair:'wavy',hairColor:'blonde',hat:'none',glasses:'none',top:'shirt',pattern:'dots',color:'#9A7BDF',expression:'grin',companion:'none',accents:'notes'},
+];
+for (const c of combos){const d=document.createElement('div');d.innerHTML=render(c);document.body.append(d);}
+const d=document.createElement('div');d.style.background='#3A1D2B';d.innerHTML=baseFigure(true);document.body.append(d);
+for (const it of ['palette','map','ball','dumbbell','whisk','cupcake','notebook','popcorn']){const d=document.createElement('div');d.innerHTML=render({...combos[0],item:it,scene:'garden'});document.body.append(d);}
+</script>

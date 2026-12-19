@@ -1,0 +1,199 @@
+// Bring-your-own-key AI providers. Every call goes straight from the browser to the provider.
+// Keys are stored only in this browser (localStorage), never synced.
+import { sha256, b64urlBytes, sleep } from '../util.js';
+import { BRAND } from '../brand.js';
+
+export const PROVIDERS = {
+  gemini: { name: 'Google Gemini', kind: 'gemini', free: true, keyUrl: 'https://aistudio.google.com/apikey', models: ['gemini-flash-latest', 'gemini-flash-lite-latest'], keyHint: 'AIza…' },
+  openrouter: { name: 'OpenRouter', kind: 'openai', base: 'https://openrouter.ai/api/v1', oauth: true, free: true, keyUrl: 'https://openrouter.ai/settings/keys', keyHint: 'sk-or-…' },
+  openai: { name: 'OpenAI', kind: 'openai', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
+  anthropic: { name: 'Anthropic Claude', kind: 'anthropic', base: 'https://api.anthropic.com/v1', keyUrl: 'https://console.anthropic.com/settings/keys', models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'], keyHint: 'sk-ant-…' },
+  groq: { name: 'Groq', kind: 'openai', base: 'https://api.groq.com/openai/v1', free: true, keyUrl: 'https://console.groq.com/keys', keyHint: 'gsk_…' },
+  mistral: { name: 'Mistral', kind: 'openai', base: 'https://api.mistral.ai/v1', free: true, keyUrl: 'https://console.mistral.ai/api-keys', models: ['mistral-small-latest', 'mistral-medium-latest', 'mistral-large-latest'] },
+  deepseek: { name: 'DeepSeek', kind: 'openai', base: 'https://api.deepseek.com', keyUrl: 'https://platform.deepseek.com/api_keys', models: ['deepseek-chat'] },
+  xai: { name: 'xAI Grok', kind: 'openai', base: 'https://api.x.ai/v1', keyUrl: 'https://console.x.ai' },
+  custom: { name: 'OpenAI-compatible', kind: 'openai', custom: true },
+};
+
+export class AIError extends Error {
+  constructor(code, message, extra = {}) { super(message || code); this.code = code; Object.assign(this, extra); }
+}
+
+const KEY = 'wt:ai';
+export function loadAI() {
+  try { return { provider: 'none', keys: {}, models: {}, base: '', ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { provider: 'none', keys: {}, models: {}, base: '' }; }
+}
+export function saveAI(cfg) { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* storage full or blocked */ } }
+export function aiReady(cfg = loadAI()) {
+  const p = PROVIDERS[cfg.provider];
+  if (!p) return false;
+  if (p.custom) return !!(cfg.base && cfg.models?.custom);
+  return !!cfg.keys?.[cfg.provider];
+}
+export function modelOf(cfg) {
+  const p = PROVIDERS[cfg.provider];
+  return cfg.models?.[cfg.provider] || p?.models?.[0] || '';
+}
+
+// ——— HTTP ———
+function withTimeout(signal, ms) {
+  const t = AbortSignal.timeout ? AbortSignal.timeout(ms) : null;
+  if (!signal) return t;
+  if (!t) return signal;
+  return AbortSignal.any ? AbortSignal.any([signal, t]) : signal;
+}
+async function http(url, init, ms = 90000) {
+  let res;
+  try { res = await fetch(url, { ...init, signal: withTimeout(init.signal, ms) }); }
+  catch (e) {
+    if (e?.name === 'AbortError' || e?.name === 'TimeoutError') throw new AIError(init.signal?.aborted ? 'aborted' : 'timeout', 'timeout');
+    throw new AIError('network', String(e?.message || e)); // offline, DNS or blocked by CORS
+  }
+  let body = null, text = '';
+  try { text = await res.text(); body = text ? JSON.parse(text) : null; } catch { body = null; }
+  if (!res.ok) {
+    const msg = body?.error?.message || body?.error?.code || body?.message || text.slice(0, 300) || res.statusText;
+    const retryAfter = parseRetry(res.headers.get('retry-after'), body);
+    const lower = String(msg).toLowerCase();
+    let code = 'server';
+    if (res.status === 401 || res.status === 403 || /api key|apikey|unauthor|invalid.*key|permission/.test(lower)) code = 'key';
+    if (res.status === 429 || /quota|rate.?limit|exhausted|too many/.test(lower)) code = 'quota';
+    if (res.status === 404 || /not found|does not exist|unknown model|no such model|model_not_found|is not supported/.test(lower)) code = res.status === 401 ? 'key' : 'model';
+    if (res.status === 402 || /insufficient|credit|billing|balance/.test(lower)) code = 'credits';
+    if (res.status === 400 && code === 'server') code = 'bad';
+    throw new AIError(code, msg, { status: res.status, retryAfter, body });
+  }
+  return body;
+}
+function parseRetry(h, body) {
+  if (h && !isNaN(+h)) return +h;
+  const d = body?.error?.details?.find?.((x) => String(x['@type'] || '').includes('RetryInfo'))?.retryDelay;
+  if (d) return parseFloat(d);
+  return null;
+}
+
+// ——— One chat call ———
+export async function chat(cfg, { system, user, json = false, maxTokens = 2600, temperature = 0.9, signal, timeout = 90000 }) {
+  const p = PROVIDERS[cfg.provider];
+  if (!p) throw new AIError('none', 'no provider');
+  const key = cfg.keys?.[cfg.provider] || '';
+  const model = modelOf(cfg);
+  if (p.kind === 'gemini') return gemini(key, model, { system, user, json, temperature, signal, timeout });
+  if (p.kind === 'anthropic') return anthropic(key, model, { system, user, maxTokens, temperature, signal, timeout });
+  const base = (p.custom ? cfg.base : p.base).replace(/\/+$/, '');
+  return openai(base, key, model, { system, user, json: json && cfg.json !== false, temperature, signal, timeout, extra: cfg.provider === 'openrouter' ? { 'HTTP-Referer': location.origin + location.pathname, 'X-Title': BRAND.name } : {} });
+}
+
+async function gemini(key, model, o) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const body = (thinking) => JSON.stringify({
+    systemInstruction: { parts: [{ text: o.system }] },
+    contents: [{ role: 'user', parts: [{ text: o.user }] }],
+    generationConfig: { temperature: o.temperature, ...(o.json ? { responseMimeType: 'application/json' } : {}), ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) },
+  });
+  const send = (thinking) => http(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body(thinking), signal: o.signal }, o.timeout);
+  let data;
+  try { data = await send(true); }
+  catch (e) { if (e.code === 'bad' && /think/i.test(e.message)) data = await send(false); else throw e; }
+  const c = data?.candidates?.[0];
+  if (!c) throw new AIError(data?.promptFeedback?.blockReason ? 'blocked' : 'empty', data?.promptFeedback?.blockReason || 'empty');
+  const text = (c.content?.parts || []).filter((x) => !x.thought && typeof x.text === 'string').map((x) => x.text).join('');
+  if (!text) throw new AIError(c.finishReason === 'SAFETY' ? 'blocked' : 'empty', c.finishReason || 'empty');
+  return text;
+}
+async function anthropic(key, model, o) {
+  const data = await http('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model, max_tokens: o.maxTokens, system: o.system, messages: [{ role: 'user', content: o.user }] }),
+    signal: o.signal,
+  }, o.timeout);
+  const text = (data?.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('');
+  if (!text) throw new AIError('empty', data?.stop_reason || 'empty');
+  return text;
+}
+async function openai(base, key, model, o) {
+  const headers = { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}), ...o.extra };
+  let opts = { temperature: true, json: o.json };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const payload = { model, messages: [{ role: 'system', content: o.system }, { role: 'user', content: o.user }] };
+    if (opts.temperature) payload.temperature = o.temperature;
+    if (opts.json) payload.response_format = { type: 'json_object' };
+    try {
+      const data = await http(`${base}/chat/completions`, { method: 'POST', headers, body: JSON.stringify(payload), signal: o.signal }, o.timeout);
+      const m = data?.choices?.[0]?.message;
+      let text = Array.isArray(m?.content) ? m.content.map((x) => x.text || '').join('') : (m?.content || '');
+      if (!text && data?.error) throw new AIError('server', data.error.message || 'error');
+      if (!text) throw new AIError('empty', data?.choices?.[0]?.finish_reason || 'empty');
+      return text;
+    } catch (e) {
+      // Some models refuse optional parameters: drop them and try again.
+      if (e.code === 'bad' || (e.code === 'server' && e.status === 400) || (e.code === 'model' && /response_format|json|temperature/i.test(e.message))) {
+        if (opts.json && /response_format|json/i.test(e.message)) { opts.json = false; continue; }
+        if (opts.temperature && /temperature/i.test(e.message)) { opts.temperature = false; continue; }
+      }
+      throw e;
+    }
+  }
+  throw new AIError('bad', 'request rejected');
+}
+
+// ——— Model lists ———
+const SKIP = /(embed|tts|audio|realtime|transcri|translat|image|imagen|veo|vision-preview|dall|whisper|moderation|search|robotics|aqa|learnlm|live|native|computer|codex|instruct|guard|rerank|ocr|speech|babbage|davinci)/i;
+export async function listModels(cfg) {
+  const p = PROVIDERS[cfg.provider]; const key = cfg.keys?.[cfg.provider];
+  if (!p) return [];
+  if (p.kind === 'gemini') {
+    const d = await http('https://generativelanguage.googleapis.com/v1beta/models?pageSize=300', { headers: { 'x-goog-api-key': key } }, 20000);
+    const ids = (d?.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => m.name.replace(/^models\//, '')).filter((id) => /gemini|gemma/.test(id) && !SKIP.test(id));
+    return sortModels(['gemini-flash-latest', 'gemini-flash-lite-latest', ...ids]);
+  }
+  if (p.kind === 'anthropic') {
+    const d = await http('https://api.anthropic.com/v1/models?limit=100', { headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } }, 20000);
+    return (d?.data || []).map((m) => m.id);
+  }
+  if (cfg.provider === 'openrouter') {
+    const d = await http('https://openrouter.ai/api/v1/models', { headers: {} }, 20000);
+    const all = (d?.data || []).filter((m) => !SKIP.test(m.id) && (m.architecture?.output_modalities || ['text']).includes('text'));
+    const free = all.filter((m) => m.id.endsWith(':free') || (+m.pricing?.prompt === 0 && +m.pricing?.completion === 0));
+    return [...free.map((m) => ({ id: m.id, free: true })), ...all.filter((m) => !free.includes(m)).map((m) => ({ id: m.id }))];
+  }
+  const base = (p.custom ? cfg.base : p.base).replace(/\/+$/, '');
+  const d = await http(`${base}/models`, { headers: key ? { Authorization: `Bearer ${key}` } : {} }, 20000);
+  let ids = (d?.data || d?.models || []).map((m) => m.id || m.name).filter(Boolean).filter((id) => !SKIP.test(id));
+  if (cfg.provider === 'openai') ids = ids.filter((id) => /^(gpt|o\d|chatgpt)/.test(id));
+  return sortModels(ids);
+}
+function sortModels(ids) {
+  const uniq = [...new Set(ids)];
+  const score = (id) => (/latest/.test(id) ? -3 : 0) + (/flash|mini|small|haiku|chat/.test(id) ? -2 : 0) + (/preview|exp/.test(id) ? 2 : 0);
+  return uniq.sort((a, b) => score(a) - score(b) || b.localeCompare(a));
+}
+// A sensible free default from OpenRouter's list.
+export function pickFreeModel(list) {
+  const ids = list.filter((m) => m.free).map((m) => m.id);
+  const prefs = [/deepseek.*(v3|chat)/i, /llama-3\.3-70b|llama-4/i, /qwen3.*(235|72|32)/i, /gemma-3-27b|gemma-4/i, /mistral-(small|medium)/i, /gpt-oss/i];
+  for (const re of prefs) { const hit = ids.find((id) => re.test(id)); if (hit) return hit; }
+  return ids[0] || '';
+}
+
+// ——— OpenRouter one-click connect (OAuth PKCE) ———
+const VERIFIER = 'wt:or-verifier';
+export async function openrouterStart() {
+  const raw = new Uint8Array(32); crypto.getRandomValues(raw);
+  const verifier = b64urlBytes(raw);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  const challenge = b64urlBytes(digest);
+  localStorage.setItem(VERIFIER, verifier);
+  const cb = location.origin + location.pathname;
+  location.href = `https://openrouter.ai/auth?callback_url=${encodeURIComponent(cb)}&code_challenge=${challenge}&code_challenge_method=S256`;
+}
+export async function openrouterFinish(code) {
+  const verifier = localStorage.getItem(VERIFIER);
+  if (!verifier) throw new AIError('bad', 'no verifier');
+  const d = await http('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, code_verifier: verifier, code_challenge_method: 'S256' }) }, 30000);
+  localStorage.removeItem(VERIFIER);
+  if (!d?.key) throw new AIError('key', 'no key returned');
+  return d.key;
+}
+export { sha256, sleep };
