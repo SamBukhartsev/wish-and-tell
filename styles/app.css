@@ -116,6 +116,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ib:hover{background:color-mix(in oklch,var(--fg-on-bg) 8%,transparent)}
 .ib:active{background:color-mix(in oklch,var(--fg-on-bg) 14%,transparent)}
 .ib svg{width:23px;height:23px}
+.ib.acct img{width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--accent)}
+.ib[aria-busy=true]{opacity:.6}
+.top .lang-pill{margin-inline-start:2px}
 [dir=rtl] .flip svg{transform:scaleX(-1)}
 
 /* buttons: ranked by importance — primary (stamp red), secondary (outlined), tertiary (text) */

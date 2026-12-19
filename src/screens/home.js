@@ -1,7 +1,8 @@
 import { h, svgEl, fmtDate } from '../util.js';
 import { t, lang } from '../i18n.js';
 import { store } from '../store.js';
-import { icon, iconBtn, menuSheet, confirmSheet, sheet, btn, langPill } from '../ui.js';
+import { icon, iconBtn, menuSheet, confirmSheet, sheet, btn, langPill, toast } from '../ui.js';
+import { syncAvailable, syncState, signIn, signOut, onSync } from '../sync.js';
 import { render as avatarSvg, baseFigure } from '../avatar.js';
 import { aiReady } from '../ai/index.js';
 import { answeredCount, guessScore, bankQuestion } from '../engine.js';
@@ -72,7 +73,7 @@ export default function home() {
   const active = games.find((g) => !g.done && answeredCount(g) > 0 && g.mode !== 'reply');
   return {
     node: h('div.screen',
-      h('header.top', langPill(changeLang), h('span.grow'), iconBtn('cards', t('decks.title'), () => go('#/decks')), iconBtn('gear', t('settings.title'), () => go('#/settings'))),
+      h('header.top', iconBtn('gear', t('settings.title'), () => go('#/settings')), langPill(changeLang), h('span.grow'), iconBtn('cards', t('decks.title'), () => go('#/decks')), accountBtn()),
       hero(),
       active ? h('button.note-card', { type: 'button', onclick: () => openGame(active) }, icon('arrowNext', 'flip'), h('div', h('b', t('home.continue', { name: gameLine(active).names })), h('span', t('home.progress', { a: answeredCount(active), b: active.qs.length })))) : null,
       modes,
@@ -96,3 +97,35 @@ function mode(kind, onclick) {
   return h('button.mode', { type: 'button', onclick }, h('span.ic', icon(MODE_ICON[kind])), h('b', t('mode.' + kind)), h('span', t('mode.' + kind + '.d')));
 }
 export { btn };
+
+// Top-right account button: a silhouette when signed out, the person's photo when signed in.
+function accountBtn() {
+  const b = h('button.ib.acct', { type: 'button' });
+  const paint = () => {
+    const { user, status } = syncState();
+    const label = user ? (user.name || user.email) : t('sync.signin');
+    b.setAttribute('aria-label', label); b.title = label;
+    b.setAttribute('aria-busy', status === 'connecting' ? 'true' : 'false');
+    b.replaceChildren(user?.photo ? h('img', { src: user.photo, alt: '', referrerpolicy: 'no-referrer' }) : icon('user'));
+  };
+  b.onclick = async () => {
+    const { user } = syncState();
+    if (!syncAvailable()) {
+      sheet(h('div.stack', h('h2', t('set.account')), h('p.sub', t('sync.unavailable'))));
+      return;
+    }
+    if (user) {
+      sheet((close) => h('div.stack',
+        h('div.account', user.photo ? h('img', { src: user.photo, alt: '', referrerpolicy: 'no-referrer' }) : icon('user'), h('div', h('b', user.name || user.email), h('div.sub.small', user.email))),
+        btn(t('settings.title'), () => go('#/settings'), 'ghost w', 'gear'),
+        btn(t('sync.signout'), async () => { await signOut(); close(); paint(); }, 'ghost w')));
+      return;
+    }
+    b.disabled = true;
+    try { await signIn(); } catch (err) { toast(t('sync.error', { e: err.code || err.message })); }
+    b.disabled = false; paint();
+  };
+  paint();
+  const off = onSync(() => { if (!b.isConnected) return off(); paint(); });
+  return b;
+}
