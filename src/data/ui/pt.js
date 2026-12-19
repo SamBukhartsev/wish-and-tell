@@ -3,7 +3,7 @@ export default {
   'delete.q': 'Excluir este jogo?', 'delete.t': 'As respostas e os resultados serão apagados deste aparelho.',
   'err.title': 'Algo deu errado', 'err.text': 'Esta tela não abriu. Volte ao início e tente de novo.',
 
-  'home.tagline': 'Perguntas que aproximam as pessoas',
+  'home.tagline': 'Perguntas para entender um ao outro e a si mesmo',
   'home.continue': 'Continuar: {name}', 'home.progress': 'pergunta {a} de {b}', 'home.games': 'Meus jogos', 'home.noname': 'Sem nome', 'home.reply.of': 'Adivinhando: {name}',
   'home.ai.title': 'Conecte uma IA — é grátis', 'home.ai.text': 'As perguntas passam a seguir as respostas e os resultados ficam mais precisos. Sem IA, tudo também funciona.',
   'home.privacy': 'As respostas ficam neste aparelho até você entrar na sua conta.',

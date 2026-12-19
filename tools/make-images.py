@@ -1,12 +1,12 @@
 # Renders app icons and the link-preview image from SVG/HTML. Run from the repo root:
-#   python3 tools/make-images.py "Wish & Tell" "Questions that bring people closer"
+#   python3 tools/make-images.py "Wish & Tell" "Questions to understand each other and yourself"
 import sys, pathlib
 from playwright.sync_api import sync_playwright
 
 root = pathlib.Path(__file__).resolve().parent.parent
 import html
 name = html.escape(sys.argv[1] if len(sys.argv) > 1 else 'Wish & Tell')
-tag = html.escape(sys.argv[2] if len(sys.argv) > 2 else 'Questions that bring people closer')
+tag = html.escape(sys.argv[2] if len(sys.argv) > 2 else 'Questions to understand each other and yourself')
 svg = (root / 'assets/icons/icon.svg').read_text()
 square = svg.replace('rx="112"', 'rx="0"')  # full-bleed for platforms that round the corners themselves
 # Maskable icons get cropped to a circle: shrink the art into the safe zone.
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     og = f"""<div style="position:relative;width:1200px;height:630px;background:#24131C;color:#FBF3E6">
       <div style="position:absolute;left:84px;top:0;bottom:0;width:700px;display:flex;flex-direction:column;justify-content:center">
         <div style="font:600 104px/1 Literata,serif;letter-spacing:-2px">Wish <span style="color:#F7B538;font-weight:500">&amp;</span> Tell</div>
-        <div style="font:400 36px/1.3 'Golos Text',sans-serif;margin-top:24px;white-space:nowrap">{tag}</div>
+        <div style="font:400 34px/1.3 'Golos Text',sans-serif;margin-top:24px;max-width:560px">{tag}</div>
         <div style="margin-top:40px;display:flex;flex-wrap:wrap;gap:10px;max-width:700px">{pills}</div>
       </div>
       <svg style="position:absolute;right:40px;top:65px" width="500" height="500" viewBox="0 0 512 512">{stamp}</svg></div>"""

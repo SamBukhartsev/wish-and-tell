@@ -3,7 +3,7 @@ export default {
   'delete.q': 'Bu oyun silinsin mi?', 'delete.t': 'Cevapları ve sonuçları bu cihazdan silinecek.',
   'err.title': 'Bir şeyler ters gitti', 'err.text': 'Bu ekran açılmadı. Ana sayfaya dönüp tekrar dene.',
 
-  'home.tagline': 'İnsanları yakınlaştıran sorular',
+  'home.tagline': 'Birbirinizi ve kendinizi anlamak için sorular',
   'home.continue': 'Devam et: {name}', 'home.progress': '{b} sorudan {a}.', 'home.games': 'Oyunlarım', 'home.noname': 'İsimsiz', 'home.reply.of': 'Tahmin ediyorum: {name}',
   'home.ai.title': 'Bir yapay zekâ bağla — ücretsiz', 'home.ai.text': 'Sorular cevaplara göre şekillenir, sonuçlar daha isabetli olur. Yapay zekâ olmadan da her şey çalışır.',
   'home.privacy': 'Giriş yapana kadar cevaplar yalnızca bu cihazda kalır.',

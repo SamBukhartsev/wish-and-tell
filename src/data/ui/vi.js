@@ -3,7 +3,7 @@ export default {
   'delete.q': 'Xóa ván chơi này?', 'delete.t': 'Câu trả lời và kết quả của ván này sẽ bị xóa khỏi thiết bị.',
   'err.title': 'Đã có lỗi xảy ra', 'err.text': 'Màn hình này không mở được. Hãy về trang chủ và thử lại.',
 
-  'home.tagline': 'Những câu hỏi kéo mọi người lại gần nhau',
+  'home.tagline': 'Những câu hỏi để hiểu nhau và hiểu chính mình',
   'home.continue': 'Tiếp tục: {name}', 'home.progress': 'câu {a}/{b}', 'home.games': 'Các ván của tôi', 'home.noname': 'Chưa đặt tên', 'home.reply.of': 'Đang đoán: {name}',
   'home.ai.title': 'Kết nối AI — miễn phí', 'home.ai.text': 'Câu hỏi sẽ bám theo câu trả lời, kết quả chính xác hơn. Không có AI mọi thứ vẫn chạy.',
   'home.privacy': 'Câu trả lời chỉ nằm trên thiết bị này cho đến khi bạn đăng nhập.',

@@ -3,7 +3,7 @@ export default {
   'delete.q': '删除这局游戏？', 'delete.t': '这局的回答和结果会从这台设备上删除。',
   'err.title': '出了点问题', 'err.text': '这个页面没能打开。请回到首页再试一次。',
 
-  'home.tagline': '让人们更亲近的问题',
+  'home.tagline': '了解彼此、也了解自己的问题',
   'home.continue': '继续：{name}', 'home.progress': '第{a}题，共{b}题', 'home.games': '我的游戏', 'home.noname': '未命名', 'home.reply.of': '正在猜：{name}',
   'home.ai.title': '连接 AI，免费', 'home.ai.text': '问题会跟着回答变化，结果也会更准。不连 AI 也一样能玩。',
   'home.privacy': '在你登录之前，回答只保存在这台设备上。',

@@ -3,7 +3,7 @@ export default {
   'delete.q': 'Hapus permainan ini?', 'delete.t': 'Jawaban dan hasilnya akan dihapus dari perangkat ini.',
   'err.title': 'Ada yang tidak beres', 'err.text': 'Layar ini tidak terbuka. Kembali ke beranda dan coba lagi.',
 
-  'home.tagline': 'Pertanyaan yang mendekatkan orang',
+  'home.tagline': 'Pertanyaan untuk saling memahami dan mengenal diri sendiri',
   'home.continue': 'Lanjutkan: {name}', 'home.progress': 'pertanyaan {a} dari {b}', 'home.games': 'Permainanku', 'home.noname': 'Tanpa nama', 'home.reply.of': 'Menebak: {name}',
   'home.ai.title': 'Sambungkan AI — gratis', 'home.ai.text': 'Pertanyaan jadi menyesuaikan jawaban, dan hasilnya lebih tepat. Tanpa AI pun semuanya tetap jalan.',
   'home.privacy': 'Jawaban tersimpan di perangkat ini saja sampai kamu masuk.',

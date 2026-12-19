@@ -3,7 +3,7 @@ export default {
   'delete.q': 'Delete this game?', 'delete.t': 'Its answers and results will be removed from this device.',
   'err.title': 'Something went wrong', 'err.text': 'This screen didn’t open. Go home and try again.',
 
-  'home.tagline': 'Questions that bring people closer',
+  'home.tagline': 'Questions to understand each other and yourself',
   'home.continue': 'Continue: {name}', 'home.progress': 'question {a} of {b}', 'home.games': 'My games', 'home.noname': 'No name', 'home.reply.of': 'Guessing: {name}',
   'home.ai.title': 'Connect an AI — it’s free', 'home.ai.text': 'Questions start following the answers, and results get sharper. Everything works without AI too.',
   'home.privacy': 'Answers stay on this device until you sign in.',

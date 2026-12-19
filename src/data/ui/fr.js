@@ -3,7 +3,7 @@ export default {
   'delete.q': 'Supprimer cette partie ?', 'delete.t': 'Ses réponses et ses résultats seront effacés de cet appareil.',
   'err.title': 'Un problème est survenu', 'err.text': 'Cet écran ne s’est pas ouvert. Reviens à l’accueil et réessaie.',
 
-  'home.tagline': 'Des questions qui rapprochent',
+  'home.tagline': 'Des questions pour se comprendre, l’un l’autre et soi-même',
   'home.continue': 'Continuer : {name}', 'home.progress': 'question {a} sur {b}', 'home.games': 'Mes parties', 'home.noname': 'Sans nom', 'home.reply.of': 'Je devine : {name}',
   'home.ai.title': 'Connecte une IA — c’est gratuit', 'home.ai.text': 'Les questions suivent alors les réponses et les résultats gagnent en finesse. Tout marche aussi sans IA.',
   'home.privacy': 'Les réponses restent sur cet appareil tant que tu ne te connectes pas.',

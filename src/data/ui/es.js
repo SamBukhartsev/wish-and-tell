@@ -3,7 +3,7 @@ export default {
   'delete.q': '¿Eliminar esta partida?', 'delete.t': 'Sus respuestas y resultados se borrarán de este dispositivo.',
   'err.title': 'Algo salió mal', 'err.text': 'Esta pantalla no se abrió. Vuelve al inicio e inténtalo de nuevo.',
 
-  'home.tagline': 'Preguntas que acercan a las personas',
+  'home.tagline': 'Preguntas para entender a los demás y a ti mismo',
   'home.continue': 'Continuar: {name}', 'home.progress': 'pregunta {a} de {b}', 'home.games': 'Mis partidas', 'home.noname': 'Sin nombre', 'home.reply.of': 'Adivino: {name}',
   'home.ai.title': 'Conecta una IA: es gratis', 'home.ai.text': 'Las preguntas empiezan a seguir las respuestas y los resultados ganan precisión. Sin IA todo funciona igual.',
   'home.privacy': 'Las respuestas se quedan en este dispositivo hasta que inicies sesión.',

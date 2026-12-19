@@ -3,7 +3,7 @@ export default {
   'delete.q': 'Dieses Spiel löschen?', 'delete.t': 'Antworten und Ergebnisse werden von diesem Gerät entfernt.',
   'err.title': 'Etwas ist schiefgelaufen', 'err.text': 'Dieser Bildschirm ließ sich nicht öffnen. Geh zur Startseite und versuch es noch einmal.',
 
-  'home.tagline': 'Fragen, die einander näherbringen',
+  'home.tagline': 'Fragen, um einander und sich selbst zu verstehen',
   'home.continue': 'Weiter: {name}', 'home.progress': 'Frage {a} von {b}', 'home.games': 'Meine Spiele', 'home.noname': 'Ohne Namen', 'home.reply.of': 'Ich rate: {name}',
   'home.ai.title': 'KI verbinden — kostenlos', 'home.ai.text': 'Dann richten sich die Fragen nach den Antworten, und die Ergebnisse werden genauer. Ohne KI funktioniert auch alles.',
   'home.privacy': 'Die Antworten bleiben auf diesem Gerät, bis du dich anmeldest.',

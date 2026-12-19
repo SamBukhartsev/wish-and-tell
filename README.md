@@ -1,6 +1,6 @@
 # Wish & Tell
 
-**Questions that bring people closer.** A free question game for two: play face to face, pass one phone around, or send a challenge by link. It runs in any modern browser on any device, in 17 languages, with or without AI.
+**Questions to understand each other and yourself.** A free question game for two: play face to face, pass one phone around, or send a challenge by link. It runs in any modern browser on any device, in 17 languages, with or without AI.
 
 **Play:** https://wish-and-tell.github.io/
 

@@ -3,7 +3,7 @@ export default {
   'delete.q': 'このゲームを削除しますか？', 'delete.t': '回答と結果がこの端末から消えます。',
   'err.title': 'うまくいきませんでした', 'err.text': 'この画面を開けませんでした。ホームに戻ってもう一度お試しください。',
 
-  'home.tagline': '人と人を近づける質問',
+  'home.tagline': 'おたがいを、そして自分を知るための質問',
   'home.continue': '続きから：{name}', 'home.progress': '{b}問中{a}問目', 'home.games': 'これまでのゲーム', 'home.noname': '名前なし', 'home.reply.of': '当てっこ中：{name}',
   'home.ai.title': 'AIをつなぐ（無料）', 'home.ai.text': '質問が答えに合わせて変わり、結果もより的確になります。AIなしでも遊べます。',
   'home.privacy': 'ログインするまで、回答はこの端末にだけ保存されます。',

@@ -1,7 +1,7 @@
 {
   "name": "Wish & Tell",
   "short_name": "Wish & Tell",
-  "description": "A conversation game: questions that bring people closer.",
+  "description": "A conversation game: questions to understand each other and yourself.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
