@@ -45,24 +45,24 @@ export async function shareCard({ svg, name, title, about, chips = [], lang }) {
   const x = c.getContext('2d');
   const rtl = lang === 'he' || lang === 'ar' || lang === 'ur'; x.direction = rtl ? 'rtl' : 'ltr';
   // kraft envelope with a perforated white stamp on it
-  x.fillStyle = '#D9C6A5'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#24131C'; x.fillRect(0, 0, W, H);
   const sx = 90, sy = 100, sw = 900, sh = 1110, hole = 11, gap = 34;
-  x.fillStyle = '#FBFAF7'; x.fillRect(sx, sy, sw, sh);
+  x.fillStyle = '#FBF3E6'; x.fillRect(sx, sy, sw, sh);
   x.globalCompositeOperation = 'destination-out';
   for (let i = 0; i <= Math.round(sw / gap); i++) { const px = sx + i * (sw / Math.round(sw / gap)); for (const py of [sy, sy + sh]) { x.beginPath(); x.arc(px, py, hole, 0, Math.PI * 2); x.fill(); } }
   for (let i = 0; i <= Math.round(sh / gap); i++) { const py = sy + i * (sh / Math.round(sh / gap)); for (const px of [sx, sx + sw]) { x.beginPath(); x.arc(px, py, hole, 0, Math.PI * 2); x.fill(); } }
   x.globalCompositeOperation = 'source-over';
-  x.strokeStyle = 'rgba(184,57,74,.55)'; x.lineWidth = 3; x.strokeRect(sx + 26, sy + 26, sw - 52, sh - 52);
+  x.strokeStyle = 'rgba(247,181,56,.8)'; x.lineWidth = 3; x.strokeRect(sx + 26, sy + 26, sw - 52, sh - 52);
   const img = await svgImage(svg);
   x.save(); rr(x, 160, 160, 760, 760, 18); x.clip(); x.drawImage(img, 160, 160, 760, 760); x.restore();
-  x.textAlign = 'center'; x.fillStyle = '#2B3445';
+  x.textAlign = 'center'; x.fillStyle = '#2A1720';
   x.font = '600 70px Literata, "Frank Ruhl Libre", serif'; x.fillText(fit(x, name || title || '', 800), W / 2, 1020);
-  if (name && title) { x.font = '500 40px "Golos Text", Assistant, sans-serif'; x.fillStyle = '#A8323F'; x.fillText(fit(x, title, 800), W / 2, 1078); }
-  x.font = '400 30px "Golos Text", Assistant, sans-serif'; x.fillStyle = '#5A6274';
+  if (name && title) { x.font = '500 40px "Golos Text", Assistant, sans-serif'; x.fillStyle = '#A0521D'; x.fillText(fit(x, title, 800), W / 2, 1078); }
+  x.font = '400 30px "Golos Text", Assistant, sans-serif'; x.fillStyle = '#6E5560';
   const line = chips.slice(0, 3).join('  ·  ');
   if (line) x.fillText(fit(x, line, 800), W / 2, 1136);
-  x.font = '600 36px Literata, serif'; x.fillStyle = '#2B3445'; x.fillText(BRAND.name, W / 2, 1268);
-  x.font = '400 24px "Golos Text", sans-serif'; x.fillStyle = 'rgba(43,52,69,.7)'; x.fillText(appUrl().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 1310);
+  x.font = '600 36px Literata, serif'; x.fillStyle = '#F7B538'; x.fillText(BRAND.name, W / 2, 1268);
+  x.font = '400 24px "Golos Text", sans-serif'; x.fillStyle = 'rgba(255,255,255,.6)'; x.fillText(appUrl().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 1310);
   void about;
   return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
 }

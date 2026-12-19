@@ -10,32 +10,24 @@
 /* fonts:end */
 
 /* Wish & Tell — "letters to people close to you".
-   Kraft envelope, white letter paper, blue-black ink, a red postage stamp.
+   Evening wine background, cream letter paper, lamp-amber accent.
    Signature: the question card is a perforated postage stamp. See DESIGN.md. */
 :root{
-  /* light: kraft envelope */
-  --bg:oklch(0.86 0.042 72);
-  --bg-2:oklch(0.82 0.046 70);
-  --surface:oklch(0.985 0.004 85);
-  --surface-2:oklch(0.955 0.009 80);
-  --surface-3:oklch(0.92 0.014 78);
-  --fg:oklch(0.27 0.045 250);
-  --muted:oklch(0.46 0.035 250);
-  --fg-on-bg:oklch(0.26 0.04 250);
-  --muted-on-bg:oklch(0.4 0.045 60);
-  --border:oklch(0.87 0.014 80);
-  --border-on-bg:oklch(0.72 0.05 65);
-  --field:oklch(0.995 0.002 85);
-  --accent:oklch(0.54 0.185 27);
-  --accent-hover:oklch(0.49 0.18 27);
-  --accent-fg:oklch(0.99 0.004 85);
-  --accent-ink:oklch(0.5 0.17 27);
-  --postmark:oklch(0.42 0.09 245);
-  --success:oklch(0.47 0.11 155); --success-bg:oklch(0.94 0.04 155);
-  --warning:oklch(0.55 0.13 70);  --warning-bg:oklch(0.95 0.05 85);
-  --error:oklch(0.5 0.18 22);     --error-bg:oklch(0.95 0.03 22);
-  --focus:oklch(0.42 0.12 245);
-  --scrim:oklch(0.2 0.03 250 / .55);
+  /* original palette: evening wine, cream paper, lamp amber. Light variant below. */
+  --bg:#EFE5EA; --bg-2:#E8DAE1;
+  --surface:#FBF3E6; --surface-2:#F1E5D2; --surface-3:#E7D7BE;
+  --fg:#2A1720; --muted:#6E5560;
+  --fg-on-bg:#2A1720; --muted-on-bg:#6E5560;
+  --border:#E2D1B8; --border-on-bg:rgb(42 23 32 / .18);
+  --field:#FFFAF2;
+  --accent:#F7B538; --accent-hover:#FFCB63; --accent-fg:#2A1720; --accent-ink:#A0521D;
+  --amp:#A0521D;
+  --postmark:#52293E;
+  --success:#1F5641; --success-bg:#DDF1E7;
+  --warning:#A0521D; --warning-bg:#FBEBD0;
+  --error:#8A2638;   --error-bg:#F9E0E4;
+  --focus:#A0521D;
+  --scrim:rgb(36 19 28 / .6);
 
   --display:Literata,'Frank Ruhl Libre',Georgia,serif;
   --sans:'Golos Text',Assistant,system-ui,sans-serif;
@@ -61,35 +53,37 @@
 }
 /* dark: a letter read at night — designed, not inverted */
 :root[data-theme=dark]{
-  --bg:oklch(0.2 0.018 250); --bg-2:oklch(0.17 0.016 250);
-  --surface:oklch(0.255 0.02 250); --surface-2:oklch(0.3 0.022 250); --surface-3:oklch(0.345 0.024 250);
-  --fg:oklch(0.94 0.012 85); --muted:oklch(0.76 0.02 250);
-  --fg-on-bg:oklch(0.94 0.012 85); --muted-on-bg:oklch(0.74 0.02 250);
-  --border:oklch(0.37 0.022 250); --border-on-bg:oklch(0.4 0.022 250);
-  --field:oklch(0.22 0.018 250);
-  --accent:oklch(0.68 0.15 28); --accent-hover:oklch(0.73 0.14 28); --accent-fg:oklch(0.18 0.02 250); --accent-ink:oklch(0.76 0.13 30);
-  --postmark:oklch(0.78 0.07 245);
-  --success:oklch(0.8 0.1 155); --success-bg:oklch(0.3 0.05 155);
-  --warning:oklch(0.82 0.11 80);  --warning-bg:oklch(0.32 0.05 80);
-  --error:oklch(0.78 0.12 22);    --error-bg:oklch(0.32 0.06 22);
-  --focus:oklch(0.8 0.1 245);
-  --scrim:oklch(0.1 0.01 250 / .7);
+  --bg:#24131C; --bg-2:#1C0F17;
+  --surface:#FBF3E6; --surface-2:#F1E5D2; --surface-3:#E7D7BE;
+  --fg:#2A1720; --muted:#6E5560;
+  --fg-on-bg:#F6ECEF; --muted-on-bg:#D2BEC8;
+  --border:#E2D1B8; --border-on-bg:rgb(255 255 255 / .16);
+  --field:#FFFAF2;
+  --accent:#F7B538; --accent-hover:#FFCB63; --accent-fg:#2A1720; --accent-ink:#A0521D;
+  --amp:#F7B538;
+  --postmark:#52293E;
+  --success:#1F5641; --success-bg:#DDF1E7;
+  --warning:#A0521D; --warning-bg:#FBEBD0;
+  --error:#8A2638;   --error-bg:#F9E0E4;
+  --focus:#F7B538;
+  --scrim:rgb(0 0 0 / .6);
   color-scheme:dark;
 }
 @media (prefers-color-scheme:dark){ :root[data-theme=auto]{
-  --bg:oklch(0.2 0.018 250); --bg-2:oklch(0.17 0.016 250);
-  --surface:oklch(0.255 0.02 250); --surface-2:oklch(0.3 0.022 250); --surface-3:oklch(0.345 0.024 250);
-  --fg:oklch(0.94 0.012 85); --muted:oklch(0.76 0.02 250);
-  --fg-on-bg:oklch(0.94 0.012 85); --muted-on-bg:oklch(0.74 0.02 250);
-  --border:oklch(0.37 0.022 250); --border-on-bg:oklch(0.4 0.022 250);
-  --field:oklch(0.22 0.018 250);
-  --accent:oklch(0.68 0.15 28); --accent-hover:oklch(0.73 0.14 28); --accent-fg:oklch(0.18 0.02 250); --accent-ink:oklch(0.76 0.13 30);
-  --postmark:oklch(0.78 0.07 245);
-  --success:oklch(0.8 0.1 155); --success-bg:oklch(0.3 0.05 155);
-  --warning:oklch(0.82 0.11 80);  --warning-bg:oklch(0.32 0.05 80);
-  --error:oklch(0.78 0.12 22);    --error-bg:oklch(0.32 0.06 22);
-  --focus:oklch(0.8 0.1 245);
-  --scrim:oklch(0.1 0.01 250 / .7);
+  --bg:#24131C; --bg-2:#1C0F17;
+  --surface:#FBF3E6; --surface-2:#F1E5D2; --surface-3:#E7D7BE;
+  --fg:#2A1720; --muted:#6E5560;
+  --fg-on-bg:#F6ECEF; --muted-on-bg:#D2BEC8;
+  --border:#E2D1B8; --border-on-bg:rgb(255 255 255 / .16);
+  --field:#FFFAF2;
+  --accent:#F7B538; --accent-hover:#FFCB63; --accent-fg:#2A1720; --accent-ink:#A0521D;
+  --amp:#F7B538;
+  --postmark:#52293E;
+  --success:#1F5641; --success-bg:#DDF1E7;
+  --warning:#A0521D; --warning-bg:#FBEBD0;
+  --error:#8A2638;   --error-bg:#F9E0E4;
+  --focus:#F7B538;
+  --scrim:rgb(0 0 0 / .6);
   color-scheme:dark;
 } }
 
@@ -165,7 +159,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hero{display:grid;gap:var(--s4);padding-top:var(--s2)}
 .hero .masthead{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
 .word{font:600 clamp(36px,10vw,var(--t-3xl))/1 var(--display);letter-spacing:-.02em}
-.word .amp{color:var(--accent-ink);font-weight:500}
+.word .amp{color:var(--amp);font-weight:500}
 .tag{color:var(--muted-on-bg);font-size:var(--t-m);max-width:34ch}
 .qotd{transform:rotate(-1.2deg);margin:var(--s2) 6px 0}
 .qotd .face{display:grid;gap:var(--s3);min-height:150px;align-content:space-between;position:relative}

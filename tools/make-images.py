@@ -15,7 +15,7 @@ fonts = (root / 'styles/app.css').read_text().split('/* fonts:end */')[0]
 
 def html(body, w, h):
     return f"""<!doctype html><html><head><style>{fonts.replace('url(../assets/', 'url(../assets/')}
-    html,body{{margin:0;width:{w}px;height:{h}px;overflow:hidden;background:#D9C6A5}}</style></head><body>{body}</body></html>"""
+    html,body{{margin:0;width:{w}px;height:{h}px;overflow:hidden;background:#24131C}}</style></head><body>{body}</body></html>"""
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--allow-file-access-from-files'])
@@ -30,11 +30,11 @@ with sync_playwright() as p:
     for size, out, art, transp in [(192, 'assets/icons/icon-192.png', svg, True), (512, 'assets/icons/icon-512.png', svg, True), (180, 'assets/icons/apple-touch-icon.png', square, False), (512, 'assets/icons/maskable-512.png', maskable, False)]:
         render(f'<div style="width:{size}px;height:{size}px">{art.replace("<svg ", f"<svg width=\"{size}\" height=\"{size}\" ", 1)}</div>', size, size, out, transp)
     langs = ['English', 'Español', '中文', 'हिन्दी', 'العربية', '+12']
-    pills = ''.join(f'<span style="font:500 24px/1 \'Golos Text\',sans-serif;padding:11px 16px;border-radius:999px;box-shadow:inset 0 0 0 2px rgba(43,52,69,.35)">{x}</span>' for x in langs)
+    pills = ''.join(f'<span style="font:500 24px/1 \'Golos Text\',sans-serif;padding:11px 16px;border-radius:999px;box-shadow:inset 0 0 0 2px rgba(251,243,230,.35)">{x}</span>' for x in langs)
     stamp = svg.split('<g id="fig">')[1].rsplit('</g></svg>', 1)[0]
-    og = f"""<div style="position:relative;width:1200px;height:630px;background:#D9C6A5;color:#2B3445">
+    og = f"""<div style="position:relative;width:1200px;height:630px;background:#24131C;color:#FBF3E6">
       <div style="position:absolute;left:84px;top:0;bottom:0;width:700px;display:flex;flex-direction:column;justify-content:center">
-        <div style="font:600 104px/1 Literata,serif;letter-spacing:-2px">Wish <span style="color:#B8394A;font-weight:500">&amp;</span> Tell</div>
+        <div style="font:600 104px/1 Literata,serif;letter-spacing:-2px">Wish <span style="color:#F7B538;font-weight:500">&amp;</span> Tell</div>
         <div style="font:400 36px/1.3 'Golos Text',sans-serif;margin-top:24px;white-space:nowrap">{tag}</div>
         <div style="margin-top:40px;display:flex;flex-wrap:wrap;gap:10px;max-width:700px">{pills}</div>
       </div>

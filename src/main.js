@@ -55,7 +55,7 @@ export async function render() {
 export function applyTheme(v = store.settings().theme || 'auto') {
   document.documentElement.dataset.theme = v;
   const dark = v === 'dark' || (v === 'auto' && !matchMedia('(prefers-color-scheme: light)').matches);
-  document.querySelectorAll('meta[name=theme-color]').forEach((m) => { m.setAttribute('content', dark ? '#1B2330' : '#D9C6A5'); m.removeAttribute('media'); });
+  document.querySelectorAll('meta[name=theme-color]').forEach((m) => { m.setAttribute('content', dark ? '#24131C' : '#EFE5EA'); m.removeAttribute('media'); });
 }
 
 async function finishOpenRouter() {

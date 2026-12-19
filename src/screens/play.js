@@ -9,7 +9,7 @@ import { baseFigure } from '../avatar.js';
 import { go } from '../nav.js';
 
 const MIN = 5;
-const deckColor = (q) => DECKS.find((d) => d.id === q.deck)?.color || '#7A6650';
+const deckColor = (q) => DECKS.find((d) => d.id === q.deck)?.color || '#B9A6F5';
 
 function opt(text, { pressed = false, single = false, onclick, cls = '', badges = [] } = {}) {
   return h('button.opt' + (single ? '.single' : '') + (cls ? '.' + cls : ''), { type: 'button', 'aria-pressed': String(pressed), onclick },

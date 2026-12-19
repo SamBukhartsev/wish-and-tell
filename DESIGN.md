@@ -47,21 +47,18 @@
 
 ## Color
 
-- Strategy: earthy postal palette; deliberately outside the indigo/violet band and away from cream. Kraft is saturated enough (C 0.042) to read as paper, not beige.
-- Distribution: 60 kraft / 30 white paper + ink / 10 stamp red
-- Palette, light (role -> OKLCH | approx hex):
-  - bg: oklch(0.86 0.042 72) | #D9C6A5
-  - surface: oklch(0.985 0.004 85) | #FBFAF7
-  - surface-2: oklch(0.955 0.009 80) | #F3EFE8
-  - fg (ink): oklch(0.27 0.045 250) | #2B3445
-  - muted: oklch(0.46 0.035 250) | #5A6274
-  - border: oklch(0.87 0.014 80) | #DED8CE
-  - accent (stamp red): oklch(0.54 0.185 27) | #B8394A
-  - accent-fg: oklch(0.99 0.004 85) | #FDFCFA
-  - postmark (secondary ink): oklch(0.42 0.09 245) | #2F5378
-  - success / warning / error: oklch(0.47 0.11 155) / oklch(0.55 0.13 70) / oklch(0.5 0.18 22)
-- Palette, dark ("a letter read at night"): bg oklch(0.2 0.018 250) #1B2330, surface oklch(0.255 0.02 250), surface-2 oklch(0.3 0.022 250), fg oklch(0.94 0.012 85), muted oklch(0.76 0.02 250), accent oklch(0.68 0.15 28) (lighter, less saturated sibling), postmark oklch(0.78 0.07 245)
-- Deck inks (categorical): base #2F5D8C, light #C98A2B, deep #24476E, couple #B8394A, memory #A98232, taste #C9583A, what-if #2C8794, family #5E8B3A, team #3D7A68, custom #7A6650
+- Strategy: the owner's original palette, kept on request: evening wine background, cream letter paper, lamp-amber accent. The stamp structure, type and craft layer stay from the "correspondence" system.
+- Distribution: 60 wine (or rosy light) / 30 cream paper + ink / 10 amber
+- Palette (hex):
+  - bg: dark #24131C, light #EFE5EA
+  - surface (cards in both modes): #FBF3E6, surface-2 #F1E5D2, surface-3 #E7D7BE, field #FFFAF2
+  - fg on paper: #2A1720, muted #6E5560, border #E2D1B8
+  - fg on background: dark #F6ECEF / #D2BEC8, light #2A1720 / #6E5560
+  - accent (primary buttons, progress): #F7B538, hover #FFCB63, text on accent #2A1720
+  - accent ink (on paper): #A0521D; ampersand in the wordmark: amber on dark, #A0521D on light
+  - postmark and handwriting: #52293E
+  - success #1F5641 / #DDF1E7, warning #A0521D / #FBEBD0, error #8A2638 / #F9E0E4
+- Deck inks: base #C6B7F2, light #F2A65A, deep #7C7FE0, couple #E0708A, memory #E3B341, taste #E86F52, what-if #5FB3D9, family #8DBF6A, team #4FB3A9, custom #B9A6F5
 
 ## Tokens
 
@@ -91,3 +88,4 @@ All in `styles/app.css` `:root`. Legacy names (`--paper`, `--ink`, `--lamp`...) 
 ## Changelog
 
 - 2026-12-19: "correspondence" system replaces the "evening card table" theme.
+- 2026-12-19: original wine / cream / amber colours restored at the owner's request; layout, stamps and type kept.
