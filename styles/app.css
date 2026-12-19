@@ -300,6 +300,11 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 /* results */
 .pic{aspect-ratio:1;border-radius:var(--r);overflow:hidden;background:var(--surface-2)}
 .pic svg{width:100%;height:100%;display:block}
+.pic{position:relative}
+.pic-wait{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in oklch,var(--surface) 78%,transparent);animation:fade var(--d) var(--ease-out)}
+.pic-tools{text-align:start}
+.pic-tools .row>.btn{min-height:46px;padding:10px 14px;font-size:var(--t-s)}
+.pic-tools>.btn.link{justify-self:center}
 .portrait{display:grid;gap:var(--s3);text-align:center}
 .portrait .name{font:600 clamp(30px,8vw,var(--t-3xl))/1.05 var(--display)}
 .portrait .title{color:var(--accent-ink);font-weight:600;font-size:var(--t-l)}

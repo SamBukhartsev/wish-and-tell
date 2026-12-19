@@ -86,7 +86,8 @@ export async function aiDeck(angle, topic, used, lang, surprise, opts) {
 export async function aiDraw(game, pid, style, lang, { signal } = {}) {
   const cfg = loadAI();
   if (!aiReady(cfg)) throw new AIError('none', 'AI is not connected');
-  const text = await chat(cfg, { ...PR.drawing(game, pid, style, lang), maxTokens: 8000, temperature: 0.9, signal, timeout: 150000 });
+  // Drawing is long SVG text, not reasoning: the fast model writes it several times quicker and within free limits.
+  const text = await chat(cfg, { ...PR.drawing(game, pid, style, lang), maxTokens: 7000, temperature: 0.9, signal, timeout: 120000, tier: 'fast' });
   const i = text.indexOf('<svg'), j = text.lastIndexOf('</svg>');
   if (i < 0 || j < i) throw new AIError('parse', 'no svg');
   return text.slice(i, j + 6);
