@@ -2,7 +2,7 @@
 export const BRAND = {
   name: 'Wish & Tell',
   short: 'Wish & Tell',
-  repo: 'https://github.com/SamBukhartsev/wish-and-tell',
+  repo: 'https://github.com/wish-and-tell/wish-and-tell.github.io',
   author: 'Sam Bukhartsev',
   version: '1.0.0',
 };
