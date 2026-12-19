@@ -3,8 +3,8 @@ import { t, lang } from '../i18n.js';
 import { changeLang } from '../lang.js';
 import { store } from '../store.js';
 import { topbar, icon, btn, chips, statusBox, errorText, toast, confirmSheet, langPill } from '../ui.js';
-import { PROVIDERS, loadAI, saveAI, aiReady, modelOf, listModels, pickFreeModel, openrouterStart } from '../ai/providers.js';
-import { aiPing } from '../ai/index.js';
+import { PROVIDERS, loadAI, saveAI, aiReady, modelOf, pickTiers, openrouterStart } from '../ai/providers.js';
+import { aiCheck, aiPing } from '../ai/index.js';
 import { syncAvailable, syncState, signIn, signOut, onSync } from '../sync.js';
 import { download } from '../share.js';
 import { go, rerender } from '../nav.js';
@@ -42,30 +42,44 @@ export default function settings(section) {
     const key = h('input.inp', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: P.keyHint || t('ai.key.ph'), value: cfg.keys?.[chosen] || '', 'aria-label': t('ai.key') });
     const showKey = h('button.tool', { type: 'button', onclick: () => { key.type = key.type === 'password' ? 'text' : 'password'; } }, icon('eye'), t('ai.key.show'));
     const base = h('input.inp', { type: 'url', placeholder: 'https://…/v1', value: cfg.base || '', spellcheck: 'false' });
-    const listId = 'models-' + chosen;
-    const model = h('input.inp', { list: listId, spellcheck: 'false', value: cfg.models?.[chosen] || (P.models?.[0] || ''), placeholder: t('ai.model.ph') });
-    const dl = h('datalist', { id: listId }, (models.length ? models : (P.models || []).map((id) => ({ id }))).map((m) => h('option', { value: typeof m === 'string' ? m : m.id }, typeof m === 'object' && m.free ? t('ai.free') : '')));
+    // A real dropdown (datalist suggestions don't open on most phones). Filled from the key's own model list.
+    const saved = (cfg.lists?.[chosen] || []);
+    const current = cfg.models?.[chosen] || modelOf({ ...cfg, provider: chosen });
+    const ids = [...new Set([current, ...(models.length ? models : saved).map((m) => (typeof m === 'string' ? m : m.id))].filter(Boolean))];
+    const freeIds = new Set((models.length ? models : saved).filter((m) => typeof m === 'object' && m.free).map((m) => m.id));
+    const model = chosen === 'custom'
+      ? h('input.inp', { spellcheck: 'false', value: cfg.models?.custom || '', placeholder: t('ai.model.ph') })
+      : h('select.inp', { 'aria-label': t('ai.model'), onchange: () => save() }, ids.map((id) => h('option', { value: id, selected: id === current }, id + (freeIds.has(id) ? ' · ' + t('ai.free') : ''))));
     const jsonToggle = h('input', { type: 'checkbox', checked: cfg.json !== false });
 
     const collect = () => {
       const c = loadAI();
       c.provider = chosen;
       c.keys = { ...c.keys, [chosen]: key.value.trim() };
-      c.models = { ...c.models, [chosen]: model.value.trim() };
+      if (model.value.trim()) c.models = { ...c.models, [chosen]: model.value.trim() };
       if (chosen === 'custom') { c.base = base.value.trim(); c.json = jsonToggle.checked; }
       return c;
     };
     const save = () => { cfg = collect(); saveAI(cfg); };
-    async function loadModels(b) {
-      save(); b && (b.disabled = true);
-      try { models = await listModels(cfg); if (chosen === 'openrouter' && !model.value) { const m = pickFreeModel(models); if (m) { cfg.models[chosen] = m; saveAI(cfg); } } testState = { kind: 'ok', text: t('ai.models.loaded', { n: models.length }) }; }
-      catch (e) { testState = { kind: 'bad', text: errorText(e) }; }
-      paint();
-    }
     async function test(b) {
       save(); b.disabled = true; testState = { kind: '', text: t('ai.testing') }; paint();
-      try { const r = await aiPing(lang()); testState = { kind: 'ok', text: t('ai.test.ok', { model: modelOf(cfg), ms: r.ms, hello: r.hello }) }; }
-      catch (e) { testState = { kind: 'bad', text: errorText(e) + (e?.message && e.code !== 'network' ? ` (${String(e.message).slice(0, 140)})` : '') }; }
+      try {
+        if (chosen === 'custom') {
+          const r = await aiPing(lang());
+          testState = { kind: 'ok', text: t('ai.test.ok', { model: modelOf(cfg), ms: r.ms, hello: r.hello }) };
+        } else {
+          // Listing models takes a second and spends no tokens, unlike a test question.
+          const r = await aiCheck();
+          const c = loadAI();
+          const tiers = pickTiers(chosen, r.list);
+          const ids = r.list.map((m) => (typeof m === 'string' ? m : m.id));
+          c.lists = { ...c.lists, [chosen]: r.list.slice(0, 200) };
+          if (!c.models?.[chosen] || (ids.length && !ids.includes(c.models[chosen]))) c.models = { ...c.models, [chosen]: tiers.smart };
+          c.fast = { ...c.fast, [chosen]: tiers.fast };
+          saveAI(c); cfg = c; models = r.list;
+          testState = { kind: 'ok', text: t('ai.test.ok', { model: modelOf(c), ms: r.ms, hello: t('ai.models.loaded', { n: ids.length }) }) };
+        }
+      } catch (e) { testState = { kind: 'bad', text: errorText(e) + (e?.message && e.code !== 'network' ? ` (${String(e.message).slice(0, 140)})` : '') }; }
       paint();
     }
     const steps = h('ol.steps', (t('ai.steps.' + chosen) || '').split('|').filter((x) => x && x !== 'ai.steps.' + chosen).map((x) => h('li', x)));
@@ -77,9 +91,9 @@ export default function settings(section) {
       keyLink,
       chosen === 'custom' ? h('label.field', h('span', t('ai.base')), base) : null,
       h('label.field', h('span', chosen === 'custom' ? t('ai.key.optional') : t('ai.key')), key), h('div', showKey),
-      h('label.field', h('span', t('ai.model')), model, dl, h('small', t('ai.model.hint'))),
+      h('label.field', h('span', t('ai.model')), model, h('small', t('ai.model.hint'))),
       chosen === 'custom' ? h('label', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, jsonToggle, t('ai.json')) : null,
-      h('div.row', btn(t('ai.models'), (e) => loadModels(e.currentTarget), 'ghost'), btn(t('ai.test'), (e) => test(e.currentTarget), 'lamp')),
+      btn(t('ai.test'), (e) => test(e.currentTarget), 'lamp w'),
       testState ? statusBox(testState.kind, testState.text) : null,
     );
     put(sec, h('h2', t('set.ai')), h('p.sub', t('ai.intro')),

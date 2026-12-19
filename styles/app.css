@@ -54,34 +54,34 @@
 /* dark: a letter read at night — designed, not inverted */
 :root[data-theme=dark]{
   --bg:#24131C; --bg-2:#1C0F17;
-  --surface:#FBF3E6; --surface-2:#F1E5D2; --surface-3:#E7D7BE;
-  --fg:#2A1720; --muted:#6E5560;
+  --surface:#341C29; --surface-2:#3F2333; --surface-3:#4B2A3D;
+  --fg:#F6ECEF; --muted:#CDB8C3;
   --fg-on-bg:#F6ECEF; --muted-on-bg:#D2BEC8;
-  --border:#E2D1B8; --border-on-bg:rgb(255 255 255 / .16);
-  --field:#FFFAF2;
-  --accent:#F7B538; --accent-hover:#FFCB63; --accent-fg:#2A1720; --accent-ink:#A0521D;
+  --border:#4E3344; --border-on-bg:rgb(255 255 255 / .16);
+  --field:#2B1722;
+  --accent:#F7B538; --accent-hover:#FFCB63; --accent-fg:#2A1720; --accent-ink:#FFC65C;
   --amp:#F7B538;
-  --postmark:#52293E;
-  --success:#1F5641; --success-bg:#DDF1E7;
-  --warning:#A0521D; --warning-bg:#FBEBD0;
-  --error:#8A2638;   --error-bg:#F9E0E4;
+  --postmark:#E7B6C4;
+  --success:#8ED3B4; --success-bg:#1E3A2E;
+  --warning:#FFCB63; --warning-bg:#45321A;
+  --error:#F4A3B0;   --error-bg:#4A1E2B;
   --focus:#F7B538;
   --scrim:rgb(0 0 0 / .6);
   color-scheme:dark;
 }
 @media (prefers-color-scheme:dark){ :root[data-theme=auto]{
   --bg:#24131C; --bg-2:#1C0F17;
-  --surface:#FBF3E6; --surface-2:#F1E5D2; --surface-3:#E7D7BE;
-  --fg:#2A1720; --muted:#6E5560;
+  --surface:#341C29; --surface-2:#3F2333; --surface-3:#4B2A3D;
+  --fg:#F6ECEF; --muted:#CDB8C3;
   --fg-on-bg:#F6ECEF; --muted-on-bg:#D2BEC8;
-  --border:#E2D1B8; --border-on-bg:rgb(255 255 255 / .16);
-  --field:#FFFAF2;
-  --accent:#F7B538; --accent-hover:#FFCB63; --accent-fg:#2A1720; --accent-ink:#A0521D;
+  --border:#4E3344; --border-on-bg:rgb(255 255 255 / .16);
+  --field:#2B1722;
+  --accent:#F7B538; --accent-hover:#FFCB63; --accent-fg:#2A1720; --accent-ink:#FFC65C;
   --amp:#F7B538;
-  --postmark:#52293E;
-  --success:#1F5641; --success-bg:#DDF1E7;
-  --warning:#A0521D; --warning-bg:#FBEBD0;
-  --error:#8A2638;   --error-bg:#F9E0E4;
+  --postmark:#E7B6C4;
+  --success:#8ED3B4; --success-bg:#1E3A2E;
+  --warning:#FFCB63; --warning-bg:#45321A;
+  --error:#F4A3B0;   --error-bg:#4A1E2B;
   --focus:#F7B538;
   --scrim:rgb(0 0 0 / .6);
   color-scheme:dark;

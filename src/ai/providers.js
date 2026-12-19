@@ -30,9 +30,38 @@ export function aiReady(cfg = loadAI()) {
   if (p.custom) return !!(cfg.base && cfg.models?.custom);
   return !!cfg.keys?.[cfg.provider];
 }
-export function modelOf(cfg) {
+// Two tiers. "smart" (the person's choice) writes the end results: portrait, ideas, decks.
+// "fast" asks the in-game follow-up questions, which happen often and must be quick and cheap.
+const TIERS = {
+  gemini: { smart: 'gemini-pro-latest', fast: 'gemini-flash-latest' },
+  anthropic: { smart: 'claude-sonnet-5-5', fast: 'claude-haiku-5-5' },
+  mistral: { smart: 'mistral-medium-latest', fast: 'mistral-small-latest' },
+  deepseek: { smart: 'deepseek-chat', fast: 'deepseek-chat' },
+};
+const PREFS = {
+  gemini: { smart: [/^gemini-pro-latest$/, /^gemini-[\d.]+-pro$/, /pro/], fast: [/^gemini-flash-latest$/, /^gemini-[\d.]+-flash$/, /flash/] },
+  anthropic: { smart: [/sonnet/], fast: [/haiku/] },
+  openai: { smart: [/^gpt-5(\.\d+)?$/, /^gpt-5(?!.*(mini|nano))/, /^gpt-4\.1$/, /^gpt-4o$/], fast: [/^gpt-5(\.\d+)?-mini$/, /mini/] },
+  groq: { smart: [/gpt-oss-120b/, /llama-4-maverick/, /llama-3\.3-70b/, /qwen/], fast: [/gpt-oss-20b/, /llama-3\.1-8b/, /instant/] },
+  mistral: { smart: [/^mistral-medium-latest$/, /^mistral-large-latest$/], fast: [/^mistral-small-latest$/] },
+  xai: { smart: [/^grok-4(?!.*(fast|mini))/, /^grok/], fast: [/fast|mini/] },
+  deepseek: { smart: [/deepseek-chat/], fast: [/deepseek-chat/] },
+};
+const idOf = (m) => (typeof m === 'string' ? m : m.id);
+// Choose the smart and fast models from what this key can actually use.
+export function pickTiers(provider, list) {
+  const ids = list.map(idOf);
+  if (provider === 'openrouter') { const m = pickFreeModel(list) || ids[0] || ''; return { smart: m, fast: m }; }
+  const find = (res) => { for (const re of res || []) { const hit = ids.filter((id) => re.test(id)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0]; if (hit) return hit; } return ''; };
+  const smart = find(PREFS[provider]?.smart) || TIERS[provider]?.smart || ids[0] || '';
+  const fast = find(PREFS[provider]?.fast) || TIERS[provider]?.fast || smart;
+  return { smart, fast };
+}
+export function modelOf(cfg, tier = 'smart') {
   const p = PROVIDERS[cfg.provider];
-  return cfg.models?.[cfg.provider] || p?.models?.[0] || '';
+  const smart = cfg.models?.[cfg.provider] || TIERS[cfg.provider]?.smart || p?.models?.[0] || '';
+  if (tier === 'smart' || p?.custom) return smart;
+  return cfg.fast?.[cfg.provider] || TIERS[cfg.provider]?.fast || smart;
 }
 
 // ——— HTTP ———
@@ -73,12 +102,21 @@ function parseRetry(h, body) {
 }
 
 // ——— One chat call ———
-export async function chat(cfg, { system, user, json = false, maxTokens = 2600, temperature = 0.9, signal, timeout = 90000 }) {
+export async function chat(cfg, o) {
+  const tier = o.tier || 'smart';
+  try { return await chatWith(cfg, modelOf(cfg, tier), o, tier); }
+  catch (e) {
+    // The smartest models have the tightest free limits: if one is busy or unavailable, the fast one finishes the job.
+    const fast = modelOf(cfg, 'fast');
+    if (tier === 'smart' && fast && fast !== modelOf(cfg, 'smart') && ['quota', 'model', 'server', 'timeout'].includes(e.code)) return chatWith(cfg, fast, o, 'fast');
+    throw e;
+  }
+}
+async function chatWith(cfg, model, { system, user, json = false, maxTokens = 2600, temperature = 0.9, signal, timeout = 90000 }, tier) {
   const p = PROVIDERS[cfg.provider];
-  if (!p) throw new AIError('none', 'no provider');
+  if (!p) throw new AIError('none', 'AI is not connected');
   const key = cfg.keys?.[cfg.provider] || '';
-  const model = modelOf(cfg);
-  if (p.kind === 'gemini') return gemini(key, model, { system, user, json, temperature, signal, timeout });
+  if (p.kind === 'gemini') return gemini(key, model, { system, user, json, temperature, signal, timeout, tier, maxTokens });
   if (p.kind === 'anthropic') return anthropic(key, model, { system, user, maxTokens, temperature, signal, timeout });
   const base = (p.custom ? cfg.base : p.base).replace(/\/+$/, '');
   return openai(base, key, model, { system, user, json: json && cfg.json !== false, temperature, signal, timeout, extra: cfg.provider === 'openrouter' ? { 'HTTP-Referer': location.origin + location.pathname, 'X-Title': BRAND.name } : {} });
@@ -89,7 +127,8 @@ async function gemini(key, model, o) {
   const body = (thinking) => JSON.stringify({
     systemInstruction: { parts: [{ text: o.system }] },
     contents: [{ role: 'user', parts: [{ text: o.user }] }],
-    generationConfig: { temperature: o.temperature, ...(o.json ? { responseMimeType: 'application/json' } : {}), ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) },
+    // Thinking costs tokens and time: none to speak of for quick questions, a little for the end results.
+    generationConfig: { temperature: o.temperature, ...(o.json ? { responseMimeType: 'application/json' } : {}), ...(thinking ? { thinkingConfig: { thinkingLevel: o.tier === 'fast' ? 'minimal' : 'low' } } : {}), ...(o.tier === 'fast' ? { maxOutputTokens: o.maxTokens + 1024 } : {}) },
   });
   const send = (thinking) => http(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body(thinking), signal: o.signal }, o.timeout);
   let data;

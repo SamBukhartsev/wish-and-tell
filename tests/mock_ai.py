@@ -43,6 +43,11 @@ def install(pg, log=None):
         req = route.request
         if req.method == 'OPTIONS':
             return route.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS'})
+        if req.method == 'GET' and '/models' in req.url:
+            ids = ['gemini-pro-latest', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3-pro', 'gemini-3-flash', 'text-embedding-004']
+            return route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'},
+                                 body=json.dumps({'models': [{'name': 'models/' + i, 'supportedGenerationMethods': ['generateContent']} for i in ids]}))
+        if log is not None: log.append(req.url.split('/models/')[-1].split(':')[0] + ' | ')
         try:
             body = json.loads(req.post_data or '{}')
             system = body.get('systemInstruction', {}).get('parts', [{}])[0].get('text', '')
@@ -56,4 +61,4 @@ def install(pg, log=None):
                       body=json.dumps({'candidates': [{'content': {'parts': [{'text': text}]}, 'finishReason': 'STOP'}]}))
     pg.route('https://generativelanguage.googleapis.com/**', handle)
 
-STORAGE = {'wt:ai': json.dumps({'provider': 'gemini', 'keys': {'gemini': 'AIzaTEST'}, 'models': {'gemini': 'gemini-flash-latest'}})}
+STORAGE = {'wt:ai': json.dumps({'provider': 'gemini', 'keys': {'gemini': 'AIzaTEST'}, 'models': {'gemini': 'gemini-pro-latest'}, 'fast': {'gemini': 'gemini-flash-latest'}})}

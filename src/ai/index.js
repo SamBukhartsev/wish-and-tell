@@ -1,5 +1,5 @@
 // High-level AI tasks with validation and graceful fallback to the offline engine.
-import { chat, loadAI, aiReady, AIError, PROVIDERS, modelOf } from './providers.js';
+import { chat, loadAI, aiReady, AIError, PROVIDERS, modelOf, listModels } from './providers.js';
 import * as PR from './prompts.js';
 import { customQuestion } from '../engine.js';
 import { CATALOG, sanitizeTraits } from '../avatar.js';
@@ -7,6 +7,14 @@ import { clean, sleep } from '../util.js';
 
 export { aiReady, loadAI, AIError };
 export const aiName = () => { const c = loadAI(); return aiReady(c) ? `${PROVIDERS[c.provider].name} · ${modelOf(c)}` : ''; };
+
+// Connection check without spending tokens: listing the models proves the key works and shows what it can use.
+export async function aiCheck() {
+  const cfg = loadAI();
+  const t0 = performance.now();
+  const list = await listModels(cfg);
+  return { list, ms: Math.round(performance.now() - t0) };
+}
 
 // Pull the first JSON object out of a model reply.
 export function parseJSON(text) {
@@ -21,10 +29,10 @@ export function parseJSON(text) {
 }
 
 // One JSON task with a single, polite retry on short rate limits.
-async function task(prompt, { signal, maxTokens, temperature, interactive = true, onWait } = {}) {
+async function task(prompt, { signal, maxTokens, temperature, interactive = true, onWait, tier = 'smart' } = {}) {
   const cfg = loadAI();
   if (!aiReady(cfg)) throw new AIError('none', 'AI is not connected');
-  const run = () => chat(cfg, { ...prompt, json: true, maxTokens, temperature, signal });
+  const run = () => chat(cfg, { ...prompt, json: true, maxTokens, temperature, signal, tier });
   try { return parseJSON(await run()); }
   catch (e) {
     if (e.code === 'quota' && interactive && e.retryAfter && e.retryAfter <= 25) {
@@ -40,7 +48,7 @@ async function task(prompt, { signal, maxTokens, temperature, interactive = true
 const OK_Q = (q) => q && typeof (q.q ?? q.text) === 'string' && Array.isArray(q.options || q.opts) && (q.options || q.opts).length >= 3;
 
 export async function aiFollowups(game, n, lang, opts) {
-  const r = await task(PR.followups(game, n, lang), { ...opts, interactive: false, temperature: 0.95 });
+  const r = await task(PR.followups(game, n, lang), { ...opts, interactive: false, temperature: 0.95, maxTokens: 1200, tier: 'fast' });
   return (r.questions || []).filter(OK_Q).slice(0, n).map((q) => customQuestion(q, 'ai')).filter((q) => q.opts.length >= 3);
 }
 export async function aiGifts(game, lang, currency, pid, opts) {
@@ -86,7 +94,7 @@ export async function aiDraw(game, pid, style, lang, { signal } = {}) {
 export async function aiPing(lang) {
   const cfg = loadAI();
   const t0 = performance.now();
-  const r = parseJSON(await chat(cfg, { ...PR.ping(lang), json: true, maxTokens: 200, temperature: 0.2, timeout: 45000 }));
+  const r = parseJSON(await chat(cfg, { ...PR.ping(lang), json: true, maxTokens: 200, temperature: 0.2, timeout: 45000, tier: 'fast' }));
   return { ok: !!r.ok, hello: clean(r.hello, 60), ms: Math.round(performance.now() - t0) };
 }
 export const TRAIT_KEYS = Object.keys(CATALOG);
