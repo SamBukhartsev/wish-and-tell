@@ -50,7 +50,7 @@
 - Strategy: the owner's original palette, kept on request: evening wine background, cream letter paper, lamp-amber accent. The stamp structure, type and craft layer stay from the "correspondence" system.
 - Distribution: 60 wine (or rosy light) / 30 cream paper + ink / 10 amber
 - Palette (hex):
-  - bg: dark #24131C, light #EFE5EA
+  - bg: dark #111A2E (deep navy), light #EFE5EA
   - surface (cards in both modes): #FBF3E6, surface-2 #F1E5D2, surface-3 #E7D7BE, field #FFFAF2
   - fg on paper: #2A1720, muted #6E5560, border #E2D1B8
   - fg on background: dark #F6ECEF / #D2BEC8, light #2A1720 / #6E5560
@@ -89,3 +89,4 @@ All in `styles/app.css` `:root`. Legacy names (`--paper`, `--ink`, `--lamp`...) 
 
 - 2026-12-19: "correspondence" system replaces the "evening card table" theme.
 - 2026-12-19: original wine / cream / amber colours restored at the owner's request; layout, stamps and type kept.
+- 2026-12-20: dark mode moved from wine to deep navy (bg #111A2E, cards #1A2541, text #EEF2FA, postmark #A9C2F2); amber accent kept.
