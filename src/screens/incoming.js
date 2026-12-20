@@ -5,6 +5,7 @@ import { adoptLang } from '../lang.js';
 import { store } from '../store.js';
 import { topbar, btn, statusBox, errorBox, icon, toast, block } from '../ui.js';
 import { safeUrl } from '../wishlist.js';
+import { syncAvailable, loadClaims, claimItem, unclaimItem, itemKey } from '../sync.js';
 import { readLink, unpackQs } from '../share.js';
 import { bankQuestion, offlineGifts, top, guessCurrency } from '../engine.js';
 import { traitsFromProfile, sanitizeTraits, render as avatarSvg } from '../avatar.js';
@@ -81,9 +82,41 @@ export async function openWish(payload) {
   showIdeas(offlineGifts(fake, lang()));
   const ideasHead = ideas.childElementCount || aiReady() ? h('h3.vault-sec', '🎁 ' + t('wish.ideas')) : null;
   const together = top(tags, 3).flatMap((tg) => togetherFor(tg).slice(0, 2));
+  // The list, and — when the list was shared with reservations — "I'll give this" for friends.
+  // The owner never sees who gives what: their own app hides the claims.
+  const rid = typeof x.rid === 'string' && /^\w{10,40}$/.test(x.rid) ? x.rid : '';
+  const wlList = h('ul.list.wl-view');
+  let C = null, busyKey = '';
+  const whoBox = h('input.inp', { maxlength: 40, value: store.settings().me?.name || '', placeholder: t('claim.name.ph'), 'aria-label': t('claim.name') });
+  const claimHead = h('div.claim-head');
+  function paintList() {
+    const canClaim = rid && C && C.owner !== C.me;
+    claimHead.replaceChildren(...(canClaim ? [h('p.sub.small', '🎁 ' + t('claim.d', { name })), h('label.field', h('span', t('claim.name')), whoBox)] : []));
+    wlList.replaceChildren(...items.map((i) => {
+      const k = itemKey(i.t), c = C?.claims?.[k];
+      let act = null;
+      if (canClaim) {
+        if (c && c.by === C.me) act = h('div.claim.mine', h('span', '✅ ' + t('claim.mine')), btn(t('claim.undo'), () => toggle(k, false), 'ghost', null, { disabled: busyKey === k }));
+        else if (c) act = h('div.claim.taken', '🎁 ' + (c.name ? t('claim.taken.by', { who: c.name }) : t('claim.taken')));
+        else act = btn(t('claim.btn'), () => toggle(k, true), 'soft', 'gift', { disabled: busyKey === k });
+      }
+      return h('li', h('b', i.t), i.n ? h('small', i.n) : null, i.u ? h('a', { href: i.u, target: '_blank', rel: 'noopener noreferrer nofollow' }, icon('link'), hostOf(i.u)) : null, act);
+    }));
+  }
+  async function toggle(k, on) {
+    busyKey = k; paintList();
+    try {
+      if (on) { const who = whoBox.value.trim(); if (who) store.set('me', { ...(store.settings().me || {}), name: who }); await claimItem(rid, k, who); }
+      else await unclaimItem(rid, k);
+      C = await loadClaims(rid); toast(on ? t('claim.done') : t('claim.undone'));
+    } catch { toast(t('claim.fail')); }
+    busyKey = ''; paintList();
+  }
+  paintList();
+  if (rid && syncAvailable()) loadClaims(rid).then((r) => { C = r; paintList(); }).catch(() => {});
   put(root, topbar(t('wish.view.title', { name, g: x.g }), { back: '#/' }),
     h('section.paper.portrait', h('div.pic', svgEl(avatarSvg(traits))), h('div.name', name), h('p.about', t('wish.view.d', { name, g: x.g }))),
-    items.length ? block('📝', 'amber', t('wl.title.self'), items.length, h('ul.list.wl-view', items.map((i) => h('li', h('b', i.t), i.n ? h('small', i.n) : null, i.u ? h('a', { href: i.u, target: '_blank', rel: 'noopener noreferrer nofollow' }, icon('link'), hostOf(i.u)) : null))))
+    items.length ? block('📝', 'amber', t('wl.title.self'), items.length, claimHead, wlList)
       : likes.length ? block('💛', 'pink', t('wish.likes'), 0, h('ul.chips-list', likes.map((s) => h('li', s)))) : null,
     x.no ? block('🚫', 'red', t('wish.no'), 0, h('p', clean(x.no, 300))) : null,
     x.sizes ? block('📏', 'teal', t('wish.sizes'), 0, h('p', clean(x.sizes, 120))) : null,

@@ -6,7 +6,7 @@ import { DECKS } from '../data/bank.js';
 import { RELS, LENGTHS } from '../engine.js';
 import { newGame, hashPin } from '../game.js';
 import { go } from '../nav.js';
-import { syncAvailable, syncState, signIn, createSurvey } from '../sync.js';
+import { syncAvailable, syncState, ensureAuth, createSurvey } from '../sync.js';
 
 const GUESS_DECKS = ['mix', 'base', 'light', 'taste', 'whatif', 'memory', 'couple'];
 
@@ -14,7 +14,7 @@ export default function setup(mode, query = '') {
   const params = new URLSearchParams(query || '');
   const st = store.settings();
   const me = st.me || {};
-  const s = { how: 'near', deck: params.get('deck') || 'mix', length: mode === 'challenge' || mode === 'guess' ? 10 : 15, rel: '', g: '', g2: '' };
+  const s = { surprise: true, how: 'near', deck: params.get('deck') || 'mix', length: mode === 'challenge' || mode === 'guess' ? 10 : 15, rel: '', g: '', g2: '' };
 
   const name = input({ maxlength: 40, placeholder: mode === 'self' || mode === 'challenge' ? (me.name ? '' : t('setup.name.ph')) : '' });
   if ((mode === 'self' || mode === 'challenge') && me.name) { name.value = me.name; s.g = me.g || ''; }
@@ -53,10 +53,10 @@ export default function setup(mode, query = '') {
     if (mode === 'interview') {
       if (!n1) return fail(t('setup.err.name'), name);
       players = [{ id: 'a', name: n1, rel: s.rel, g: s.g, age: age.value.trim(), city: city.value.trim() }];
-      host = { occasion: occ.value.trim(), budget: bud.value.trim(), skills: skills.value.trim() };
+      host = { occasion: occ.value.trim(), budget: bud.value.trim(), skills: skills.value.trim(), surprise: s.surprise };
       if (s.how === 'link') return startLink(players, host);
-      if (pin.value.trim().length < 4 || /\D/.test(pin.value.trim())) return fail(t('setup.err.pin'), pin);
-      host.salt = uid(8); host.pin = await hashPin(pin.value.trim(), host.salt);
+      if (!s.surprise) { /* no envelope, so no code */ } else if (pin.value.trim().length < 4 || /\D/.test(pin.value.trim())) return fail(t('setup.err.pin'), pin);
+      if (s.surprise) { host.salt = uid(8); host.pin = await hashPin(pin.value.trim(), host.salt); }
     } else if (mode === 'self') {
       players = [{ id: 'a', name: n1 || t('setup.me'), g: s.g, rel: 'self' }];
       if (n1) store.set('me', { name: n1, g: s.g });
@@ -82,10 +82,9 @@ export default function setup(mode, query = '') {
     store.set('me', { ...(store.settings().me || {}), name: me1 });
     goBtn.disabled = true;
     try {
-      if (!syncState().user) await signIn();
-      if (!syncState().user) { goBtn.disabled = false; return fail(t('setup.signin.need')); }
+      await ensureAuth(); // a guest session is enough: no Google account needed to send questions
       const g = newGame({ mode: 'interview', players, host, deck: s.deck, length: s.length });
-      const sid = await createSurvey({ from: me1, name: players[0].name, g: players[0].g, lang: g.lang, qs: g.qs });
+      const sid = await createSurvey({ from: me1, name: players[0].name, g: players[0].g, lang: g.lang, qs: g.qs, surprise: host.surprise });
       g.remote = { role: 'host', sid, status: 'waiting', from: me1 };
       store.saveGame(g);
       go(`#/wait/${g.id}`);
@@ -96,21 +95,29 @@ export default function setup(mode, query = '') {
   const signNote = h('p.sub.small', t('setup.signin.need'));
   const paintHow = () => {
     const link = s.how === 'link';
-    pinField.hidden = link; meField.hidden = !link; signNote.hidden = !link || !!syncState().user;
+    pinField.hidden = link || !s.surprise; meField.hidden = !link; signNote.hidden = true;
     if (goBtn) goBtn.lastChild.textContent = link ? t('setup.makelink') : t('setup.start');
   };
+  // Two kinds of game: a secret surprise (the envelope with gift ideas is the host's) or just getting to know each other.
+  const mission = h('section.blk.mission', { 'data-tone': 'amber' }, h('header.blk-h', h('span.blk-ic', { 'aria-hidden': 'true' }, '🕵️'), h('h3', t('mission.title'))), h('p', t('mission.text')), h('p.sub.small', '🤫 ' + t('mission.player')));
+  const ideasBox = h('details.more', { open: true }, h('summary', t('setup.forideas')), h('div', field(t('setup.occasion'), occ), field(t('setup.budget'), bud), field(t('setup.skills'), skills)));
+  const paintKind = () => { mission.hidden = !s.surprise; ideasBox.hidden = !s.surprise; paintHow(); };
+  const kindBox = h('div.kinds', [['surprise', '🎁', t('kind.surprise'), t('kind.surprise.d')], ['plain', '💬', t('kind.plain'), t('kind.plain.d')]].map(([v, e, ttl, d]) =>
+    h('button.kind', { type: 'button', 'aria-pressed': String((v === 'surprise') === s.surprise), onclick: (ev) => { s.surprise = v === 'surprise'; kindBox.querySelectorAll('.kind').forEach((b) => b.setAttribute('aria-pressed', String(b === ev.currentTarget))); paintKind(); } },
+      h('span.kind-e', { 'aria-hidden': 'true' }, e), h('b', ttl, v === 'surprise' ? h('span.badge', t('kind.rec')) : null), h('span', d))));
   const howChips = chips([['link', t('setup.how.link')], ['near', t('setup.how.near')]], s.how, (v) => { s.how = v; paintHow(); });
   const form = h('div.form');
   if (mode === 'interview') {
     form.append(
-      h('p.sub', t('setup.interview.note')),
+      field(t('kind.q'), kindBox),
+      mission,
       syncAvailable() ? field(t('setup.how'), howChips) : null,
       field(t('setup.name.player'), name),
       field(t('setup.rel'), relChips),
       field(t('setup.gender'), genderChips('g'), t('setup.gender.hint')),
       meField, signNote,
       h('div.two', field(t('setup.age'), age), field(t('setup.city'), city)),
-      h('details.more', { open: true }, h('summary', t('setup.forideas')), h('div', field(t('setup.occasion'), occ), field(t('setup.budget'), bud), field(t('setup.skills'), skills))),
+      ideasBox,
       field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips),
       pinField,
     );
@@ -126,7 +133,7 @@ export default function setup(mode, query = '') {
   }
   form.append(err);
   goBtn = btn(t('setup.start'), start, 'lamp');
-  if (mode === 'interview') paintHow();
+  if (mode === 'interview') paintKind();
   return {
     node: h('div.screen.setup', topbar(t('mode.' + mode)), h('div.paper', form), h('div.bar', h('div', goBtn))),
     title: t('mode.' + mode),

@@ -1,5 +1,5 @@
 import { h, copyText, fmtDate } from '../util.js';
-import { t, lang, ensureLang } from '../i18n.js';
+import { t, lang, ensureLang, tagLabel } from '../i18n.js';
 import { store } from '../store.js';
 import { topbar, icon, btn, iconBtn, toast, statusBox, errorBox, waitBox } from '../ui.js';
 import { listEditor, toggleInList, inList, listText, shareText, copyListBtn } from '../wishlist.js';
@@ -84,9 +84,14 @@ export default async function vault(id) {
     const blk = (id, emoji, tone, title, count, ...kids) => h('section.paper.stack.blk', { id: 'b-' + id, 'data-tone': tone },
       h('header.blk-h', h('span.blk-ic', { 'aria-hidden': 'true' }, emoji), h('h3', title), count ? h('span.blk-n', String(count)) : null), ...kids);
     // One idea per row: name and price; why and what to check fold away until tapped.
+    const nope = game.res?.nope || [];
+    const hiddenBox = h('div.hidden-ideas');
+    const paintHidden = () => { const n = (store.game(game.id)?.res?.nope || []).length; hiddenBox.replaceChildren(...(n ? [btn(t('nope.show', { n }), () => { const g = store.game(game.id); g.res.nope = []; store.saveGame(g); game = g; paint(); }, 'ghost w', 'eye')] : [])); };
     const ideaRow = (i, extra = '') => {
       const more = [i.from ? '💬 ' + i.from : '', i.note || '', extra].filter(Boolean).join(' · ');
-      const row = h('div.idea', plus(i), h('b', i.name), h('span.price', M(i.price)), more ? h('small.clamp', more) : null);
+      if (nope.includes(i.name)) return null;
+      const no = iconBtn('close', t('nope.btn'), () => { const g = store.game(game.id); g.res.nope = [...new Set([...(g.res.nope || []), i.name])]; store.saveGame(g); game = g; row.remove(); toast(t('nope.done')); paintHidden(); }, 'idea-no');
+      const row = h('div.idea', plus(i), h('b', i.name), h('span.price', M(i.price)), no, more ? h('small.clamp', more) : null);
       if (more) row.addEventListener('click', (e) => { if (!e.target.closest('button')) row.classList.toggle('open'); });
       return row;
     };
@@ -104,15 +109,23 @@ export default async function vault(id) {
     const nav = [['concrete', '🎯', t('vault.concrete'), data.concrete?.length], ['wl', '📝', t('wl.title.host'), 1], ['set0', '🎁', data.sets?.[0]?.title, data.sets?.length], ['th0', '🧭', t('vault.general'), data.themes?.length], ['together', '🫶', t('vault.together'), data.together?.length], ['tips', '🔎', t('vault.tips'), data.tips?.length]]
       .filter((x) => x[3] && x[2]).map(([id, e, label]) => h('button.jump', { type: 'button', onclick: () => root.querySelector('#b-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, e + ' ' + label));
     parts.push(h('nav.jumps', { 'aria-label': t('vault.title') }, nav));
+    const navAt = parts.length - 1;
     if (data.portrait) parts.push(blk('portrait', '🪞', 'blue', t('vault.portrait', { name: who.name }), 0, h('p', data.portrait)));
     const ttl = t('wl.title.host') + ': ' + who.name;
     editor = listEditor(game, { kind: 'host', id: 'b-wl', actions: (L) => [h('div.row', btn(t('wl.share'), () => shareText(listText(L, ttl), ttl), 'lamp', 'share'), copyListBtn(L, ttl))], onChange: syncPlus });
     parts.push(editor);
     if (data.concrete?.length) parts.push(blk('concrete', '🎯', 'amber', t('vault.concrete'), data.concrete.length, h('div', data.concrete.map((i) => ideaRow(i)))));
-    if (data.own?.length) parts.push(blk('own', '💬', 'blue', t('vault.own'), data.own.length, h('div', data.own.map((o) => h('div.qa', h('b', o.q), h('span', '«' + o.text + '»'))))));
+    // Facts first: what they said themselves and what they marked as important. Ideas come after, and are only ideas.
+    const prof = E.profile(game, who.id);
+    const happy = E.top(prof.tags, 6).map((x) => tagLabel(x, game.lang));
+    if (happy.length) parts.splice(navAt + 1, 0, blk('happy', '😊', 'green', t('env.happy'), 0, h('ul.chips-list', happy.map((x) => h('li', x))), h('p.sub.small', t('env.happy.d'))));
+    const starred = prof.picks.filter((x) => x.star && !x.own).map((x) => ({ q: game.qs[x.q]?.text || '', text: x.text }));
+    const said = [...starred.map((o) => ({ ...o, star: true })), ...(data.own || [])];
+    if (said.length) parts.push(blk('own', '⭐', 'blue', t('env.said'), said.length, h('p.sub.small', t('env.said.d')), h('div', said.map((o) => h('div.qa', h('b', o.q), h('span', (o.star ? '⭐ ' : '') + '«' + o.text + '»'))))));
     (data.sets || []).forEach((st, k) => { const tot = (st.items || []).reduce((a2, i) => a2 + (+i.price || 0), 0); parts.push(blk('set' + k, '🎁', 'pink', st.title, 0, h('div', (st.items || []).map((i) => ideaRow(i))), tot ? h('div.total', t('vault.total') + ' ' + M(tot)) : null)); });
-    if (data.themes?.length) parts.push(h('h3.vault-sec', '🧭 ' + t('vault.general')));
+    if (data.themes?.length) parts.push(h('h3.vault-sec', '🧭 ' + t('vault.general')), h('p.sub.small', t('env.guess.d')));
     (data.themes || []).forEach((th, k) => parts.push(blk('th' + k, '💡', 'violet', th.title, 0, th.why ? h('p.sub.small.clamp2', th.why) : null, h('div', (th.ideas || []).map((i) => ideaRow(i))))));
+    paintHidden(); parts.push(hiddenBox);
     if (data.together?.length) parts.push(blk('together', '🫶', 'green', t('vault.together'), 0, h('ul.chips-list', data.together.map((x) => h('li', x.name)))));
     if (data.avoid?.length) parts.push(blk('avoid', '🚫', 'red', t('vault.avoid'), 0, h('ul.chips-list', data.avoid.map((x) => h('li', x)))));
     if (data.tips?.length) parts.push(blk('tips', '🔎', 'teal', t('vault.tips'), 0, h('ul.list', data.tips.map((x) => h('li', x)))));

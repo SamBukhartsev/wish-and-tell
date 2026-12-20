@@ -4,7 +4,7 @@ import { t, ensureLang, hasLang } from '../i18n.js';
 import { adoptLang } from '../lang.js';
 import { store } from '../store.js';
 import { topbar, btn, statusBox, input, field, toast, confirmSheet, iconBtn, menuSheet } from '../ui.js';
-import { syncState, signIn, onSync, onReply, watchSurveys, fetchSurvey, closeSurvey } from '../sync.js';
+import { syncState, signIn, onSync, onReply, watchSurveys, fetchSurvey, closeSurvey, myUid, ensureAuth } from '../sync.js';
 import { shareLink, qrSvg, appUrl } from '../share.js';
 import { baseFigure } from '../avatar.js';
 import { go } from '../nav.js';
@@ -26,7 +26,7 @@ export async function waitScreen(id) {
   const qr = h('div.qr');
   qrSvg(url).then((svg) => { if (svg) qr.innerHTML = svg; }).catch(() => {});
   function paint() {
-    const { user } = syncState();
+    const user = myUid();
     root.replaceChildren(
       topbar(t('mode.interview'), { actions: [iconBtn('more', t('more'), () => menuSheet(name, [
         { label: t('wait.delete'), icon: 'trash', danger: true, run: async () => { if (await confirmSheet(t('delete.q'), t('delete.t'), t('delete'), true)) { closeSurvey(game.remote.sid); store.deleteGame(game.id); go('#/'); } } },
@@ -43,7 +43,7 @@ export async function waitScreen(id) {
     );
   }
   paint();
-  watchSurveys();
+  ensureAuth().then(() => { watchSurveys(); paint(); }).catch(() => {});
   const offA = onSync(() => { watchSurveys(); paint(); });
   const offB = onReply((g) => { if (g.id === id) go(`#/result/${id}`); });
   return { node: root, cleanup: () => { offA(); offB(); }, title: t('mode.interview') };
@@ -70,8 +70,9 @@ export async function askScreen(sid) {
     node: h('div.screen', topbar(''),
       h('section.paper.stack.wait-card',
         h('div.fig', svgEl(baseFigure())),
-        h('h2', t('ask.title', { me: sv.from })),
+        h('h2', t('invite.title')),
         h('p.sub', t('ask.d', { me: sv.from, n: sv.qs.length })),
+        sv.surprise === false ? null : h('div.secret', h('b', '🤫 ' + t('invite.secret')), h('span', t('invite.secret.d', { me: sv.from }))),
         field(t('ask.name'), name),
         btn(t('ask.start'), start, 'lamp w', 'arrowNext')),
       h('p.sub.small.center', t('ask.private', { me: sv.from }))),

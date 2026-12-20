@@ -1,11 +1,13 @@
 rules_version = '2';
 
 // Wish & Tell
-// users/{uid}/...      each signed-in person reads and writes only their own games, decks and settings.
-// surveys/{sid}        questions sent by link: anyone with the link can read them (questions and names only),
-//                      only the signed-in asker can create, change or delete them.
-// surveys/{sid}/replies  anyone with the link can add an answer while the questions are open;
-//                      only the asker can read or delete answers.
+// users/{uid}/...          each signed-in person reads and writes only their own games, decks and settings.
+// surveys/{sid}            questions sent by link: anyone with the link reads them; only the asker (guest or
+//                          Google session) creates, changes or deletes them.
+// surveys/{sid}/replies    anyone with the link adds an answer while open; only the asker reads or deletes.
+// lists/{lid}              a shared wishlist: anyone with the link reads it; only its owner writes it.
+// lists/{lid}/claims/{k}   "I'll give this": friends see claims; each claim can be removed only by whoever made it.
+//                          The owner's app never shows claims, so the surprise holds.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid}/{document=**} {
@@ -25,6 +27,25 @@ service cloud.firestore {
           && request.resource.data.d is string && request.resource.data.d.size() < 300000;
         allow read, delete: if request.auth != null
           && get(/databases/$(database)/documents/surveys/$(sid)).data.owner == request.auth.uid;
+      }
+    }
+    match /lists/{lid} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
+        && request.resource.data.items is list && request.resource.data.items.size() <= 30;
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.items is list && request.resource.data.items.size() <= 30;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      match /claims/{cid} {
+        allow read: if true;
+        allow create: if request.auth != null
+          && exists(/databases/$(database)/documents/lists/$(lid))
+          && request.resource.data.keys().hasOnly(['by', 'name', 'at'])
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+        allow delete: if request.auth != null && resource.data.by == request.auth.uid;
       }
     }
   }

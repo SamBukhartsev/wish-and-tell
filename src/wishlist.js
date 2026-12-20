@@ -91,9 +91,12 @@ export function copyListBtn(L, title) {
   return btn(t('wl.copy'), async () => { await copyText(listText(L, title)); toast(t('copied')); }, 'soft', 'copy');
 }
 // Makes the wishlist link, shows it with a QR code and a preview button, and opens the share sheet.
-export async function sendWishlist(L, { name, g, lang, av, tags, out, makeLink, qrSvg, shareLink, brand }) {
+export async function sendWishlist(L, { name, g, lang, av, tags, out, makeLink, qrSvg, shareLink, brand, holder }) {
   const items = (L.items || []).filter((i) => i.t.trim()).slice(0, 20).map((i) => ({ t: i.t.trim(), n: i.n || undefined, u: i.u || undefined }));
-  const link = await makeLink('w', { k: 'w', n: name, g, l: lang, av, likes: items.map((i) => i.t).slice(0, 12), items, no: (L.no || '').trim().slice(0, 300), sizes: (L.sizes || '').trim().slice(0, 120), tags: tags || {}, t: Date.now() });
+  // A copy on the server lets friends reserve gifts. Without a connection the link still works, just without reservations.
+  let rid = L.rid || '';
+  try { const S = await import('./sync.js'); if (S.syncAvailable()) { rid = await S.publishList(rid || null, items); if (holder && rid !== L.rid) setList(holder, { ...L, rid }); } } catch { /* offline */ }
+  const link = await makeLink('w', { k: 'w', rid: rid || undefined, n: name, g, l: lang, av, likes: items.map((i) => i.t).slice(0, 12), items, no: (L.no || '').trim().slice(0, 300), sizes: (L.sizes || '').trim().slice(0, 120), tags: tags || {}, t: Date.now() });
   const qr = h('div.qr'); qrSvg(link).then((sv) => { if (sv) qr.append(svgEl(sv)); else qr.remove(); });
   out.replaceChildren(qr, h('div.linkbox', h('input.inp', { readonly: true, value: link, onfocus: (e) => e.target.select() })),
     btn(t('wl.preview'), () => window.open(link, '_blank', 'noopener'), 'ghost w', 'eye'));

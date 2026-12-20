@@ -78,8 +78,11 @@ export default async function results(id) {
     return [
       portraitCard(game, p.id, { reveal: first, tools: pictureTools(game, p.id, refresh, reroll) }), aiStatus(),
       h('div.row', btn(t('res.more5'), async (e) => { e.currentTarget.disabled = true; await addMore(game, 5); go(`#/play/${game.id}`); }, 'ghost', 'plus'), btn(t('res.pdf'), () => printGame(game, p.id), 'ghost', 'print')),
-      btn(t('res.notes'), () => go(`#/vault/${game.id}`), 'lamp w', 'lock'),
-      h('p.sub.small.center', t('res.notes.hint')),
+      // The secret envelope: the host's own surprise, waiting at the end of the game.
+      game.host?.surprise === false ? null : h('button.envelope', { type: 'button', onclick: () => go(`#/vault/${game.id}`) },
+        h('span.env-seal', { 'aria-hidden': 'true' }, '✉️'),
+        h('span.env-txt', h('small', t('env.kicker')), h('b', t('res.notes')), h('span', t('env.d'))),
+        h('span.env-tag', '🔒 ' + t('env.only'))),
     ];
   }
   function reroll(pid) {
@@ -204,7 +207,7 @@ function selfList(game) {
   if (!getList(PERSONAL)) setList(PERSONAL, { items: [...(game.res.list?.items || []), ...ideas.map((x) => ({ t: x }))], no: game.res.list?.no || '', sizes: game.res.list?.sizes || '' });
   const out = h('div.stack');
   const tags = Object.fromEntries(E.top(prof.tags, 6).map((x) => [x, prof.tags[x]]));
-  const send = (L) => sendWishlist(L, { name: p.name, g: p.g, lang: game.lang, av: game.res.avatar?.[p.id]?.traits, tags, out, makeLink, qrSvg, shareLink, brand: BRAND.name });
+  const send = (L) => sendWishlist(L, { name: p.name, g: p.g, lang: game.lang, av: game.res.avatar?.[p.id]?.traits, tags, out, makeLink, qrSvg, shareLink, brand: BRAND.name, holder: PERSONAL });
   const sugg = h('div.sugg');
   const paintSugg = () => {
     const rest = ideas.filter((x) => !inList(PERSONAL, x));

@@ -107,7 +107,7 @@ export function gifts(game, lang, currency, pid) {
   if (isRu(lang)) {
     return {
       system: 'Ты помогаешь бережно и точно подобрать подарки по ответам человека.',
-      user: `Ведущий игры хочет подарить игроку несколько подарков-сюрпризов. Об игроке: ${ctx(game, p.id, lang)}. Повод: ${h.occasion || 'не указан'}. Бюджет на всё: ${h.budget || 'не указан, предложи варианты разного уровня'}. Что ведущий умеет сделать своими руками: ${h.skills || 'не указано'}. Если игрок мечтает о чём-то дорогом, предложи «кусочек мечты».
+      user: `Ведущий игры хочет подарить игроку несколько подарков-сюрпризов. Об игроке: ${ctx(game, p.id, lang)}. Повод: ${h.occasion || 'не указан'}. Бюджет на всё: ${h.budget || 'не указан, предложи варианты разного уровня'}. Что ведущий умеет сделать своими руками: ${h.skills || 'не указано'}. Если игрок мечтает о чём-то дорогом, предложи «кусочек мечты».${(game.res?.nope || []).length ? ` Ведущий уже отклонил эти идеи — не предлагай их и похожие: ${game.res.nope.slice(-20).join('; ')}.` : ''}
 
 Ответы игрока (несколько вариантов через «;», ★ — отмечено как важное):
 ${history(game, lang, p.id)}
@@ -122,7 +122,7 @@ ${history(game, lang, p.id)}
   }
   return {
     system: 'You help choose gifts carefully and precisely from a person’s answers.',
-    user: `The host of the game wants to give the player a few surprise gifts. About the player: ${ctx(game, p.id, lang)}. Occasion: ${h.occasion || 'not given'}. Total budget: ${h.budget || 'not given — suggest options at different levels'}. What the host can make by hand: ${h.skills || 'not given'}. If the player dreams of something expensive, suggest "a piece of the dream".
+    user: `The host of the game wants to give the player a few surprise gifts. About the player: ${ctx(game, p.id, lang)}. Occasion: ${h.occasion || 'not given'}. Total budget: ${h.budget || 'not given — suggest options at different levels'}. What the host can make by hand: ${h.skills || 'not given'}. If the player dreams of something expensive, suggest "a piece of the dream".${(game.res?.nope || []).length ? ` The host already turned these ideas down — do not suggest them or close variants: ${game.res.nope.slice(-20).join('; ')}.` : ''}
 
 The player's answers (several options separated by ";", ★ = marked important):
 ${history(game, lang, p.id)}

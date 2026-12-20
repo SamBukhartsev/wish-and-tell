@@ -1,5 +1,5 @@
 // App shell: language, theme, router, OpenRouter sign-in return, offline support.
-import { setLang, t } from './i18n.js';
+import { setLang, t, hasLang } from './i18n.js';
 import { store } from './store.js';
 import { initSync } from './sync.js';
 import { openrouterFinish, loadAI, saveAI, listModels, pickFreeModel } from './ai/providers.js';
@@ -80,7 +80,9 @@ async function finishOpenRouter() {
 }
 
 async function boot() {
-  await setLang(store.settings().lang || 'en'); // English until the person picks a language
+  // Until the person picks one: the browser's language if we have it, otherwise English.
+  const guess = (navigator.languages || [navigator.language || '']).map((l) => String(l).toLowerCase().split('-')[0]).find((c) => hasLang(c));
+  await setLang(store.settings().lang || guess || 'en');
   applyTheme();
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => applyTheme());
   await finishOpenRouter();

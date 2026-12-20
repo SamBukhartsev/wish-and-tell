@@ -17,7 +17,7 @@ function cfg() {
   return c;
 }
 export const syncAvailable = () => !!cfg();
-export const syncState = () => ({ status, user: user ? { name: user.displayName || '', email: user.email || '', photo: user.photoURL || '' } : null, error: lastError });
+export const syncState = () => ({ status, user: user && !user.isAnonymous ? { name: user.displayName || '', email: user.email || '', photo: user.photoURL || '' } : null, error: lastError });
 export const onSync = (f) => { listeners.add(f); return () => listeners.delete(f); };
 function set(s, err) { status = s; lastError = err ? String(err.code || err.message || err) : ''; listeners.forEach((f) => f(syncState())); }
 
@@ -29,7 +29,8 @@ async function load() {
   const au = auth.getAuth(a);
   const db = fs.getFirestore(a);
   fb = { auth, fs, au, db };
-  auth.onAuthStateChanged(au, (u) => { user = u; u ? start(u.uid) : stop(); });
+  // A guest (anonymous) session only sends questions and keeps wishlists: no account sync for it.
+  auth.onAuthStateChanged(au, (u) => { user = u; if (!u) stop(); else if (u.isAnonymous) { localStorage.setItem('wt:anon', '1'); set('off'); watchSurveys(); } else start(u.uid); });
   try { await auth.getRedirectResult(au); } catch (e) { set('error', e); }
   return fb;
 }
@@ -37,6 +38,16 @@ async function load() {
 export async function initSync() {
   if (!syncAvailable()) return;
   if (localStorage.getItem('wt:signed') === '1') { set('connecting'); try { await load(); } catch (e) { set('error', e); } }
+  else if (localStorage.getItem('wt:anon') === '1') { try { await load(); } catch { /* offline */ } }
+}
+// A session without an account: enough to send questions by link and to keep a shared wishlist.
+export async function ensureAuth() {
+  if (!syncAvailable()) throw new Error('sync not configured');
+  await load();
+  if (fb.au.currentUser) { user = fb.au.currentUser; return user; }
+  const r = await fb.auth.signInAnonymously(fb.au);
+  user = r.user; localStorage.setItem('wt:anon', '1');
+  return user;
 }
 export async function signIn() {
   if (!syncAvailable()) throw new Error('sync not configured');
@@ -44,7 +55,14 @@ export async function signIn() {
   await load();
   const p = new fb.auth.GoogleAuthProvider();
   p.setCustomParameters({ prompt: 'select_account' });
-  try { await fb.auth.signInWithPopup(fb.au, p); }
+  try {
+    // A guest who signs in keeps what they started: their guest session becomes the Google account.
+    if (fb.au.currentUser?.isAnonymous) {
+      try { await fb.auth.linkWithPopup(fb.au.currentUser, p); user = fb.au.currentUser; localStorage.removeItem('wt:anon'); start(user.uid); return; }
+      catch (e) { if (e.code !== 'auth/credential-already-in-use' && e.code !== 'auth/email-already-in-use') throw e; }
+    }
+    await fb.auth.signInWithPopup(fb.au, p);
+  }
   catch (e) {
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) return fb.auth.signInWithRedirect(fb.au, p);
     set(user ? 'on' : 'off', e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request' ? null : e);
@@ -98,11 +116,11 @@ function start(uid) {
 // account: they read the questions and add one reply. Only the asker can read replies.
 // Once the reply is in the asker's games, the survey and the reply are deleted.
 export const myUid = () => user?.uid || null;
-export async function createSurvey({ from, name, g, lang, qs }) {
-  if (!user) throw new Error('auth');
+export async function createSurvey({ from, name, g, lang, qs, surprise = true }) {
+  if (!user) await ensureAuth();
   const { fs, db } = fb;
   const ref = fs.doc(fs.collection(db, 'surveys'));
-  await fs.setDoc(ref, { owner: user.uid, status: 'open', from, name, g: g || '', lang, q: JSON.stringify(qs), at: Date.now() });
+  await fs.setDoc(ref, { owner: user.uid, status: 'open', from, name, g: g || '', lang, surprise: surprise !== false, q: JSON.stringify(qs), at: Date.now() });
   return ref.id;
 }
 export async function fetchSurvey(sid) {
@@ -111,14 +129,14 @@ export async function fetchSurvey(sid) {
   if (!d.exists()) return null;
   const x = d.data();
   let qs = []; try { qs = safeQs(JSON.parse(x.q || '[]')); } catch { /* broken */ }
-  return { status: x.status, from: cleanStr(x.from, 40), name: cleanStr(x.name, 40), g: ['m', 'f'].includes(x.g) ? x.g : '', lang: cleanStr(x.lang, 5), qs };
+  return { status: x.status, surprise: x.surprise !== false, from: cleanStr(x.from, 40), name: cleanStr(x.name, 40), g: ['m', 'f'].includes(x.g) ? x.g : '', lang: cleanStr(x.lang, 5), qs };
 }
 export async function sendReply(sid, data) {
   await load();
   await fb.fs.addDoc(fb.fs.collection(fb.db, 'surveys', sid, 'replies'), { d: JSON.stringify(data), at: Date.now() });
 }
 export async function closeSurvey(sid) {
-  if (!user) return;
+  if (!user) return;  // guest or account, the owner's session is needed
   const { fs, db } = fb;
   try {
     const snap = await fs.getDocs(fs.collection(db, 'surveys', sid, 'replies'));
@@ -154,4 +172,36 @@ export function watchSurveys() {
     }, () => { watching.delete(sid); });
     watching.set(sid, un);
   }
+}
+
+// ——— Shared wishlists with reservations ———
+// lists/{id}: a copy of the wishlist (only the owner writes it). lists/{id}/claims/{itemKey}: "I'm giving this".
+// Friends see each other's claims; the owner's app never shows them, so the surprise holds.
+export const itemKey = (text) => { let x = 2166136261; for (const c of String(text).trim().toLowerCase()) { x ^= c.codePointAt(0); x = Math.imul(x, 16777619); } return 'i' + (x >>> 0).toString(36); };
+export async function publishList(id, items) {
+  const u = await ensureAuth();
+  const { fs, db } = fb;
+  const data = { owner: u.uid, items: items.map((i) => ({ k: itemKey(i.t), t: cleanStr(i.t, 120) })).slice(0, 30), at: Date.now() };
+  if (id) { try { await fs.setDoc(fs.doc(db, 'lists', id), data); return id; } catch { /* made on another account: start a new copy */ } }
+  const ref = fs.doc(fs.collection(db, 'lists'));
+  await fs.setDoc(ref, data);
+  return ref.id;
+}
+export async function loadClaims(id) {
+  await load();
+  const { fs, db } = fb;
+  const [L, snap] = await Promise.all([fs.getDoc(fs.doc(db, 'lists', id)), fs.getDocs(fs.collection(db, 'lists', id, 'claims'))]);
+  if (!L.exists()) return null;
+  const claims = {};
+  snap.forEach((d) => { claims[d.id] = { by: d.data().by, name: cleanStr(d.data().name || '', 40) }; });
+  return { owner: L.data().owner, claims, me: fb.au.currentUser?.uid || null };
+}
+export async function claimItem(id, key, name) {
+  const u = await ensureAuth();
+  await fb.fs.setDoc(fb.fs.doc(fb.db, 'lists', id, 'claims', key), { by: u.uid, name: cleanStr(name || '', 40), at: Date.now() });
+  return u.uid;
+}
+export async function unclaimItem(id, key) {
+  await ensureAuth();
+  await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'lists', id, 'claims', key));
 }
