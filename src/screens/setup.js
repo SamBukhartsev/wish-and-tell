@@ -92,10 +92,9 @@ export default function setup(mode, query = '') {
   }
   const pinField = field(t('setup.pin'), pin, t('setup.pin.hint'));
   const meField = field(t('setup.name.you'), myName);
-  const signNote = h('p.sub.small', t('setup.signin.need'));
   const paintHow = () => {
     const link = s.how === 'link';
-    pinField.hidden = link || !s.surprise; meField.hidden = !link; signNote.hidden = true;
+    pinField.hidden = link || !s.surprise; meField.hidden = !link;
     if (goBtn) goBtn.lastChild.textContent = link ? t('setup.makelink') : t('setup.start');
   };
   // Two kinds of game: a secret surprise (the envelope with gift ideas is the host's) or just getting to know each other.
