@@ -531,6 +531,7 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 .blk-h h3{min-width:0}
 .wl-card{border-style:solid;align-items:center}
 .wl-card .blk-ic{--tone:#E9A21F;background:color-mix(in oklch,var(--tone) 24%,transparent)}
+.note-card .blk-ic{display:grid;place-items:center;margin-top:0;font-size:22px;line-height:1;color:inherit}
 .sugg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sugg small{width:100%;color:var(--muted);font-size:var(--t-s)}
 .sugg-chip{border:0;border-radius:999px;padding:8px 14px;min-height:38px;font:600 14px/1.2 inherit;color:var(--fg);background:color-mix(in oklch,var(--accent) 18%,var(--surface));cursor:pointer}
