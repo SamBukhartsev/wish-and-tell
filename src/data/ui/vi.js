@@ -46,7 +46,7 @@ export default {
   'reply.title': '{name} thách bạn đoán câu trả lời', 'reply.text': ['{n} câu hỏi về {name}. Sau mỗi câu bạn sẽ biết mình đoán đúng hay không.'],
   'reply.yourname': 'Tên của bạn', 'reply.yourname.ph': 'Tên', 'reply.start': 'Bắt đầu đoán', 'reply.q': 'Câu hỏi cho {name}',
 
-  'res.answers': 'Tất cả câu trả lời', 'res.share': 'Hình ảnh', 'res.pdf': 'PDF', 'res.saved': 'Đã lưu hình', 'res.more5': 'Thêm 5 câu', 'res.redraw': 'Diện mạo khác',
+  'res.answers': 'Tất cả câu trả lời', 'res.share': 'Chia sẻ', 'res.pdf': 'PDF', 'res.saved': 'Đã lưu hình', 'res.more5': 'Thêm 5 câu', 'res.redraw': 'Diện mạo khác',
   'res.notes': 'Phong bì bí mật', 'res.notes.hint': 'Chỉ dành cho người dẫn. Mở bằng mã đặt lúc đầu.',
   'res.ai.working': 'AI đang hoàn thiện nhân vật và kết quả…',
   'res.draw.title': 'Vẽ bằng AI', 'res.draw.text': 'AI sẽ vẽ nhân vật theo phong cách bạn chọn. Có thể mất đến hai phút.', 'res.draw.ai': 'Vẽ', 'res.draw.wait': 'Đang vẽ…', 'res.draw.simple': 'Hiện hình đơn giản', 'res.draw.showai': 'Hiện tranh của AI',
@@ -108,4 +108,5 @@ export default {
   'about.text': '{name} là trò chơi trò chuyện: những câu hỏi kéo mọi người lại gần nhau. Mã nguồn mở, không quảng cáo, không bắt buộc tài khoản.',
   'about.privacy': 'Chúng tôi không thu thập dữ liệu. Mọi thứ nằm trong trình duyệt của bạn, và trong tài khoản của chính bạn nếu đăng nhập bằng Google.',
   'link.bad': 'Liên kết không mở được', 'link.bad.d': 'Có thể liên kết chỉ được sao chép một phần. Hãy nhờ gửi lại.',
+  'share.cta': 'Thật ra bạn là người thế nào? Hiểu mình và người thân', 'share.text': 'Chân dung của mình trên Wish & Tell: “{title}”. Thử cho bạn hoặc người thân nhé, chỉ 5 phút: {url}', 'share.saved': 'Đã lưu ảnh, đã sao chép chữ kèm liên kết',
 };

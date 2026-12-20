@@ -46,7 +46,7 @@ export default {
   'reply.title': '{name} menantangmu menebak jawabannya', 'reply.text': ['{n} pertanyaan tentang {name}. Setelah tiap pertanyaan kamu akan tahu tebakanmu benar atau tidak.'],
   'reply.yourname': 'Namamu', 'reply.yourname.ph': 'Nama', 'reply.start': 'Mulai menebak', 'reply.q': 'Pertanyaan untuk {name}',
 
-  'res.answers': 'Semua jawaban', 'res.share': 'Gambar', 'res.pdf': 'PDF', 'res.saved': 'Gambar tersimpan', 'res.more5': '5 pertanyaan lagi', 'res.redraw': 'Tampilan lain',
+  'res.answers': 'Semua jawaban', 'res.share': 'Bagikan', 'res.pdf': 'PDF', 'res.saved': 'Gambar tersimpan', 'res.more5': '5 pertanyaan lagi', 'res.redraw': 'Tampilan lain',
   'res.notes': 'Amplop rahasia', 'res.notes.hint': 'Khusus pemandu. Dibuka dengan kode yang dibuat di awal.',
   'res.ai.working': 'AI sedang menyempurnakan karakter dan hasilnya…',
   'res.draw.title': 'Gambar dengan AI', 'res.draw.text': 'AI akan menggambar karakternya dengan gaya pilihanmu. Bisa sampai dua menit.', 'res.draw.ai': 'Gambar', 'res.draw.wait': 'Sedang menggambar…', 'res.draw.simple': 'Tampilkan gambar sederhana', 'res.draw.showai': 'Tampilkan gambar AI',
@@ -108,4 +108,5 @@ export default {
   'about.text': '{name} adalah permainan obrolan: pertanyaan yang mendekatkan orang. Sumber terbuka, tanpa iklan, tanpa wajib punya akun.',
   'about.privacy': 'Kami tidak mengumpulkan data. Semuanya ada di perambanmu, dan di akunmu sendiri jika kamu masuk dengan Google.',
   'link.bad': 'Tautan ini tidak terbuka', 'link.bad.d': 'Mungkin hanya tersalin sebagian. Minta dikirim ulang.',
+  'share.cta': 'Seperti apa kamu sebenarnya? Kenali dirimu dan orang terdekat', 'share.text': 'Potretku di Wish & Tell: “{title}”. Coba untuk dirimu atau orang terdekat, cuma 5 menit: {url}', 'share.saved': 'Gambar tersimpan, teks dengan tautan disalin',
 };

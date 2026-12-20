@@ -74,6 +74,68 @@ function svgImage(svg) {
     const im = new Image(); im.onload = () => { URL.revokeObjectURL(url); res(im); }; im.onerror = (e) => { URL.revokeObjectURL(url); rej(e); }; im.src = url;
   });
 }
+// A 9:16 story picture: logo, portrait, a few words, and the address in big letters,
+// so the service is recognisable even when people delete the text that came with it.
+export async function storyCard({ svg, name, title, about, chips = [], cta, lang }) {
+  await Promise.all(['600 72px Literata', '500 40px "Golos Text"', '400 30px "Golos Text"'].map((f) => document.fonts?.load(f).catch(() => {})));
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const rtl = lang === 'he' || lang === 'ar' || lang === 'ur'; x.direction = rtl ? 'rtl' : 'ltr';
+  x.fillStyle = '#24131C'; x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W * 0.8, 120, 40, W * 0.8, 120, 900); glow.addColorStop(0, 'rgba(247,181,56,.20)'); glow.addColorStop(1, 'rgba(247,181,56,0)');
+  x.fillStyle = glow; x.fillRect(0, 0, W, H);
+  // logo: a small stamp with the ampersand, then the name
+  stamp(x, 372, 236, 96, 112, 6, 14, '#FBF3E6');
+  x.textAlign = 'center'; x.fillStyle = '#A0521D'; x.font = '600 84px Literata, serif'; x.fillText('&', 420, 322);
+  x.textAlign = 'left'; x.direction = 'ltr'; x.fillStyle = '#FBF3E6'; x.font = '600 58px Literata, serif'; x.fillText(BRAND.name, 492, 312);
+  x.direction = rtl ? 'rtl' : 'ltr';
+  // the portrait on a perforated stamp
+  const sx = 110, sy = 400, sw = 860, sh = 1090;
+  stamp(x, sx, sy, sw, sh, 12, 36, '#FBF3E6');
+  x.strokeStyle = 'rgba(247,181,56,.85)'; x.lineWidth = 3; x.strokeRect(sx + 26, sy + 26, sw - 52, sh - 52);
+  const img = await svgImage(svg);
+  x.save(); rr(x, 200, 470, 680, 680, 20); x.clip(); x.drawImage(img, 200, 470, 680, 680); x.restore();
+  x.textAlign = 'center'; x.fillStyle = '#2A1720';
+  x.font = '600 66px Literata, "Frank Ruhl Libre", serif'; x.fillText(fit(x, name || '', 760), W / 2, 1238);
+  if (title) { x.font = '600 40px "Golos Text", Assistant, sans-serif'; x.fillStyle = '#A0521D'; x.fillText(fit(x, title, 760), W / 2, 1300); }
+  x.font = '400 32px "Golos Text", Assistant, sans-serif'; x.fillStyle = '#6E5560';
+  const all = wrap(x, about || chips.slice(0, 3).join(' · '), 740), lines = all.slice(0, 3);
+  if (all.length > 3) lines[2] = fit(x, lines[2] + '…', 740);
+  lines.forEach((l, i) => x.fillText(l, W / 2, 1362 + i * 44));
+  // the invitation and the address, large enough to read in a story
+  x.fillStyle = '#FBF3E6'; x.font = '600 56px Literata, serif';
+  wrap(x, cta || '', 900).slice(0, 2).forEach((l, i) => x.fillText(l, W / 2, 1600 + i * 66));
+  x.fillStyle = '#F7B538'; x.font = '600 44px "Golos Text", sans-serif'; x.direction = 'ltr';
+  x.fillText(appUrl().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 1760);
+  return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
+}
+function stamp(x, a, b, w, hh, r, gap, color) {
+  x.fillStyle = color; x.fillRect(a, b, w, hh);
+  x.save(); x.globalCompositeOperation = 'destination-out';
+  const nx = Math.round(w / gap), ny = Math.round(hh / gap);
+  for (let i = 0; i <= nx; i++) for (const y of [b, b + hh]) { x.beginPath(); x.arc(a + (i * w) / nx, y, r, 0, Math.PI * 2); x.fill(); }
+  for (let i = 0; i <= ny; i++) for (const xx of [a, a + w]) { x.beginPath(); x.arc(xx, b + (i * hh) / ny, r, 0, Math.PI * 2); x.fill(); }
+  x.restore();
+  // put the background back into the punched holes
+  x.save(); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#24131C'; x.fillRect(a - r, b - r, w + 2 * r, hh + 2 * r); x.restore();
+}
+function wrap(x, text, max) {
+  const words = String(text || '').split(/\s+/).filter(Boolean), out = [];
+  let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line);
+  return out;
+}
+// One button: the story picture and the text with the link go together to whatever app the person picks.
+export async function shareStory(blob, filename, text) {
+  const file = new File([blob], filename, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file], text })) {
+    try { await navigator.share({ files: [file], text }); return 'shared'; } catch (e) { if (e?.name === 'AbortError') return 'cancelled'; }
+  }
+  download(blob, filename);
+  await copyText(text);
+  return 'downloaded';
+}
 export async function shareImage(blob, filename, text) {
   const file = new File([blob], filename, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {

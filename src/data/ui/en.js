@@ -46,7 +46,7 @@ export default {
   'reply.title': '{name} challenges you to guess their answers', 'reply.text': ['Just {n} question about {name}. You’ll see if you were right after each one.', '{n} questions about {name}. You’ll see if you were right after each one.'],
   'reply.yourname': 'Your name', 'reply.yourname.ph': 'Name', 'reply.start': 'Start guessing', 'reply.q': 'Question for {name}',
 
-  'res.answers': 'All answers', 'res.share': 'Image', 'res.pdf': 'PDF', 'res.saved': 'Image saved', 'res.more5': '5 more questions', 'res.redraw': 'Another look',
+  'res.answers': 'All answers', 'res.share': 'Share', 'res.pdf': 'PDF', 'res.saved': 'Image saved', 'res.more5': '5 more questions', 'res.redraw': 'Another look',
   'res.notes': 'Secret envelope', 'res.notes.hint': 'For the host only. Opens with the code set at the start.',
   'res.ai.working': 'The AI is refining the character and results…',
   'res.draw.title': 'Draw with AI', 'res.draw.text': 'The AI will draw the character in the style you choose. It can take up to two minutes.', 'res.draw.ai': 'Draw', 'res.draw.wait': 'Drawing…', 'res.draw.simple': 'Show the simple drawing', 'res.draw.showai': 'Show the AI drawing',
@@ -108,4 +108,5 @@ export default {
   'about.text': '{name} is a conversation game: questions that bring people closer. Open source, no ads, no accounts required.',
   'about.privacy': 'We collect no data. Everything lives in your browser, and in your own account if you sign in with Google.',
   'link.bad': 'This link didn’t open', 'link.bad.d': 'It may have been copied only in part. Ask for it again.',
+  'share.cta': 'Who are you, really? Find out about yourself and the people close to you', 'share.text': 'My portrait in Wish & Tell: “{title}”. Try it on yourself or someone close, it takes 5 minutes: {url}', 'share.saved': 'Picture saved, text with the link copied',
 };

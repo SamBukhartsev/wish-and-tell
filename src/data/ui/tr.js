@@ -46,7 +46,7 @@ export default {
   'reply.title': '{name} sana meydan okuyor: cevapları tahmin et', 'reply.text': ['{name} hakkında {n} soru. Her sorudan sonra bilip bilmediğini göreceksin.'],
   'reply.yourname': 'Adın', 'reply.yourname.ph': 'Ad', 'reply.start': 'Tahmine başla', 'reply.q': 'Soru: {name}',
 
-  'res.answers': 'Bütün cevaplar', 'res.share': 'Görsel', 'res.pdf': 'PDF', 'res.saved': 'Görsel kaydedildi', 'res.more5': '5 soru daha', 'res.redraw': 'Başka görünüm',
+  'res.answers': 'Bütün cevaplar', 'res.share': 'Paylaş', 'res.pdf': 'PDF', 'res.saved': 'Görsel kaydedildi', 'res.more5': '5 soru daha', 'res.redraw': 'Başka görünüm',
   'res.notes': 'Gizli zarf', 'res.notes.hint': 'Yalnızca oyunu yöneten için. Baştaki kodla açılır.',
   'res.ai.working': 'Yapay zekâ karakteri ve sonucu iyileştiriyor…',
   'res.draw.title': 'Yapay zekâya çizdir', 'res.draw.text': 'Yapay zekâ karakteri seçtiğin tarzda çizer. İki dakika kadar sürebilir.', 'res.draw.ai': 'Çiz', 'res.draw.wait': 'Çiziliyor…', 'res.draw.simple': 'Basit çizimi göster', 'res.draw.showai': 'Yapay zekâ çizimini göster',
@@ -108,4 +108,5 @@ export default {
   'about.text': '{name} bir sohbet oyunu: insanları yakınlaştıran sorular. Açık kaynak, reklamsız, hesap zorunluluğu yok.',
   'about.privacy': 'Hiçbir veri toplamıyoruz. Her şey tarayıcında kalır; Google ile giriş yaparsan kendi hesabında.',
   'link.bad': 'Bu bağlantı açılmadı', 'link.bad.d': 'Belki yarım kopyalanmıştır. Tekrar göndermesini iste.',
+  'share.cta': 'Aslında nasıl birisin? Kendini ve sevdiklerini tanı', 'share.text': 'Wish & Tell’deki portrem: “{title}”. Kendin ya da yakının için dene, 5 dakika sürüyor: {url}', 'share.saved': 'Görsel kaydedildi, bağlantılı metin kopyalandı',
 };

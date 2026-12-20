@@ -46,7 +46,7 @@ export default {
   'reply.title': '{name}邀请你猜 TA 的答案', 'reply.text': ['关于{name}的{n}个问题。每题之后都能看到你猜得对不对。'],
   'reply.yourname': '你的名字', 'reply.yourname.ph': '名字', 'reply.start': '开始猜', 'reply.q': '给{name}的问题',
 
-  'res.answers': '全部回答', 'res.share': '图片', 'res.pdf': 'PDF', 'res.saved': '图片已保存', 'res.more5': '再来5题', 'res.redraw': '换个造型',
+  'res.answers': '全部回答', 'res.share': '分享', 'res.pdf': 'PDF', 'res.saved': '图片已保存', 'res.more5': '再来5题', 'res.redraw': '换个造型',
   'res.notes': '秘密信封', 'res.notes.hint': '仅限主持人。用开始时设置的密码打开。',
   'res.ai.working': 'AI 正在完善角色和结果……',
   'res.draw.title': '用 AI 画', 'res.draw.text': 'AI 会按你选的风格画出这个角色，最多可能需要两分钟。', 'res.draw.ai': '开始画', 'res.draw.wait': '正在画……', 'res.draw.simple': '显示简单版', 'res.draw.showai': '显示 AI 画作',
@@ -108,4 +108,5 @@ export default {
   'about.text': '{name} 是一个聊天游戏：让人们更亲近的问题。开源、无广告、无需注册。',
   'about.privacy': '我们不收集任何数据。所有内容都保存在你的浏览器里；用 Google 登录时，保存在你自己的账号里。',
   'link.bad': '链接打不开', 'link.bad.d': '可能只复制了一部分。请对方再发一次。',
+  'share.cta': '真实的你是什么样？了解自己，也了解身边的人', 'share.text': '我在 Wish & Tell 的画像：“{title}”。用 5 分钟了解一下自己或身边的人吧：{url}', 'share.saved': '图片已保存，带链接的文字已复制',
 };

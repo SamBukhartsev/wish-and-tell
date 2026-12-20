@@ -46,7 +46,7 @@ export default {
   'reply.title': '{name}さんからの挑戦：答えを当てて', 'reply.text': ['{name}さんについての質問が{n}問。毎問、当たったかどうかがわかります。'],
   'reply.yourname': 'あなたの名前', 'reply.yourname.ph': '名前', 'reply.start': '当てはじめる', 'reply.q': '{name}さんへの質問',
 
-  'res.answers': 'すべての回答', 'res.share': '画像', 'res.pdf': 'PDF', 'res.saved': '画像を保存しました', 'res.more5': 'あと5問', 'res.redraw': '別の見た目',
+  'res.answers': 'すべての回答', 'res.share': 'シェア', 'res.pdf': 'PDF', 'res.saved': '画像を保存しました', 'res.more5': 'あと5問', 'res.redraw': '別の見た目',
   'res.notes': '秘密の封筒', 'res.notes.hint': '進行役専用。最初に決めたコードで開きます。',
   'res.ai.working': 'AIがキャラクターと結果を仕上げています…',
   'res.draw.title': 'AIに描いてもらう', 'res.draw.text': '選んだスタイルでAIがキャラクターを描きます。最大2分ほどかかります。', 'res.draw.ai': '描く', 'res.draw.wait': '描いています…', 'res.draw.simple': 'シンプルな絵に戻す', 'res.draw.showai': 'AIの絵を見る',
@@ -108,4 +108,5 @@ export default {
   'about.text': '{name}は会話のゲーム。人と人を近づける質問を集めました。オープンソース、広告なし、アカウント不要。',
   'about.privacy': 'データは集めていません。すべてブラウザの中に、Googleでログインした場合はあなた自身のアカウントに保存されます。',
   'link.bad': 'リンクを開けませんでした', 'link.bad.d': '一部しかコピーされていないかもしれません。もう一度送ってもらってください。',
+  'share.cta': '本当のあなたは？自分と大切な人を知ろう', 'share.text': 'Wish & Tell での私の肖像：「{title}」。自分や身近な人で試してみて。5分でできます：{url}', 'share.saved': '画像を保存し、リンク付きのテキストをコピーしました',
 };

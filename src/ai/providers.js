@@ -61,7 +61,9 @@ export function modelOf(cfg, tier = 'smart') {
   const p = PROVIDERS[cfg.provider];
   const smart = cfg.models?.[cfg.provider] || TIERS[cfg.provider]?.smart || p?.models?.[0] || '';
   if (tier === 'smart' || p?.custom) return smart;
-  return cfg.fast?.[cfg.provider] || TIERS[cfg.provider]?.fast || smart;
+  const list = cfg.lists?.[cfg.provider];
+  const fast = cfg.fast?.[cfg.provider] || (list?.length ? pickTiers(cfg.provider, list).fast : '') || TIERS[cfg.provider]?.fast || smart;
+  return fast;
 }
 
 // ——— HTTP ———
@@ -109,6 +111,8 @@ export async function chat(cfg, o) {
     // The smartest models have the tightest free limits: if one is busy or unavailable, the fast one finishes the job.
     const fast = modelOf(cfg, 'fast');
     if (tier === 'smart' && fast && fast !== modelOf(cfg, 'smart') && ['quota', 'model', 'server', 'timeout'].includes(e.code)) return chatWith(cfg, fast, o, 'fast');
+    // A fast model that this key doesn't have: use the chosen one instead.
+    if (tier === 'fast' && e.code === 'model' && modelOf(cfg, 'smart') !== modelOf(cfg, 'fast')) return chatWith(cfg, modelOf(cfg, 'smart'), o, 'smart');
     throw e;
   }
 }

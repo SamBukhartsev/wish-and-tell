@@ -5,9 +5,8 @@ import { topbar, icon, btn, toast, chips, sheet, statusBox, errorText, waitBox }
 import * as E from '../engine.js';
 import { render as avatarSvg } from '../avatar.js';
 import { ensureAutoResults, aiResults, aiBusy, autoAvatar, addMore, newGame } from '../game.js';
-import { aiReady, aiDraw } from '../ai/index.js';
-import { STYLE_KEYS } from '../ai/prompts.js';
-import { makeLink, packQs, shareLink, qrSvg, shareCard, shareImage, printNode } from '../share.js';
+import { aiReady } from '../ai/index.js';
+import { makeLink, packQs, shareLink, qrSvg, storyCard, shareStory, printNode, appUrl } from '../share.js';
 import { go, rerender } from '../nav.js';
 import { BRAND } from '../brand.js';
 
@@ -21,7 +20,6 @@ export function avatarNode(game, pid, { reveal = false } = {}) {
   const pic = h('div.pic');
   const svg = av?.traits ? avatarSvg(av.traits, { label: av.title }) : '';
   pic.append(svgEl(svg));
-  if (av?.svg && av.showAi) safeSvg(av.svg).then((clean) => { if (clean) { pic.innerHTML = clean; const s = pic.querySelector('svg'); s?.removeAttribute('width'); s?.removeAttribute('height'); } });
   return h('div' + (reveal ? '.reveal' : ''), pic);
 }
 function portraitCard(game, pid, { reveal = true, tools } = {}) {
@@ -32,15 +30,17 @@ function portraitCard(game, pid, { reveal = true, tools } = {}) {
 }
 const topTags = (game, pid, n = 3) => E.top(E.profile(game, pid).tags, n).map((x) => tagLabel(x, game.lang));
 
-async function doShareCard(game, pid) {
+async function doShareCard(game, pid, btnEl) {
   const p = game.players.find((x) => x.id === pid), av = game.res.avatar[pid];
+  if (btnEl) btnEl.disabled = true;
   try {
-    let svg = avatarSvg(av.traits);
-    if (av.svg && av.showAi) svg = (await safeSvg(av.svg)) || svg;
-    const blob = await shareCard({ svg, name: p.name, title: av.title, chips: topTags(game, pid), lang: game.lang });
-    const r = await shareImage(blob, `${BRAND.short} ${p.name}.png`.replace(/[^\p{L}\p{N} ._-]/gu, ''), `${p.name} — ${av.title}`);
-    if (r === 'downloaded') toast(t('res.saved'));
+    const svg = avatarSvg(av.traits);
+    const blob = await storyCard({ svg, name: p.name, title: av.title, about: av.about, chips: topTags(game, pid), cta: t('share.cta'), lang: game.lang });
+    const text = t('share.text', { title: av.title || p.name, url: appUrl() });
+    const r = await shareStory(blob, `${BRAND.short} ${p.name}.png`.replace(/[^\p{L}\p{N} ._-]/gu, ''), text);
+    if (r === 'downloaded') toast(t('share.saved'));
   } catch { toast(t('err.text')); }
+  if (btnEl) btnEl.disabled = false;
 }
 function printGame(game, pid, extra) {
   const p = game.players.find((x) => x.id === pid), av = game.res.avatar?.[pid];
@@ -54,29 +54,9 @@ function printGame(game, pid, extra) {
 
 // Picture tools live right under the picture, so every tap shows its result where the eye already is.
 function pictureTools(game, pid, refresh, reroll) {
-  return (pic) => {
-    const av = game.res.avatar[pid];
-    let style = av.style || 'clay';
-    const status = h('p.sub.small.center', { hidden: true });
-    const drawBtn = btn(t('res.draw.ai'), async () => {
-      drawBtn.disabled = true; status.hidden = true;
-      const veil = h('div.pic-wait', waitBox(t('res.draw.wait')));
-      pic?.append(veil); pic?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      try {
-        const svg = await aiDraw(game, pid, style, game.lang);
-        const g = store.game(game.id); g.res.avatar[pid] = { ...g.res.avatar[pid], svg, style, showAi: true }; store.saveGame(g); refresh();
-      } catch (e) { veil.remove(); status.hidden = false; status.textContent = errorText(e); drawBtn.disabled = false; }
-    }, 'lamp w', 'spark');
-    const panel = h('div.stack.draw-panel', { hidden: true }, h('p.sub.small', t('res.draw.text')),
-      chips(STYLE_KEYS.map((k) => [k, t('style.' + k)]), style, (v) => { style = v || 'clay'; }, { cls: 'styles' }), drawBtn, status);
-    const ai = aiReady();
-    return h('div.stack.pic-tools',
-      h('div.row',
-        btn(t('res.redraw'), () => reroll(pid), 'ghost', 'swap'),
-        ai ? btn(t('res.draw.title'), (e) => { panel.hidden = !panel.hidden; e.currentTarget.setAttribute('aria-expanded', String(!panel.hidden)); }, 'ghost', 'spark', { 'aria-expanded': 'false' }) : null),
-      av.svg ? btn(av.showAi ? t('res.draw.simple') : t('res.draw.showai'), () => { const g = store.game(game.id); g.res.avatar[pid].showAi = !g.res.avatar[pid].showAi; store.saveGame(g); refresh(); }, 'link') : null,
-      ai ? panel : null);
-  };
+  return () => h('div.row.pic-tools',
+    btn(t('res.redraw'), () => reroll(pid), 'ghost', 'swap'),
+    btn(t('res.share'), (e) => doShareCard(game, pid, e.currentTarget), 'lamp', 'share'));
 }
 
 export default async function results(id) {
@@ -94,8 +74,7 @@ export default async function results(id) {
     const p = game.players[0];
     return [
       portraitCard(game, p.id, { reveal: first, tools: pictureTools(game, p.id, refresh, reroll) }), aiStatus(),
-      btn(t('res.more5'), async (e) => { e.currentTarget.disabled = true; await addMore(game, 5); go(`#/play/${game.id}`); }, 'ghost w', 'plus'),
-      h('div.row', btn(t('res.share'), () => doShareCard(game, p.id), 'soft', 'share'), btn(t('res.pdf'), () => printGame(game, p.id), 'soft', 'print')),
+      h('div.row', btn(t('res.more5'), async (e) => { e.currentTarget.disabled = true; await addMore(game, 5); go(`#/play/${game.id}`); }, 'ghost', 'plus'), btn(t('res.pdf'), () => printGame(game, p.id), 'ghost', 'print')),
       btn(t('res.notes'), () => go(`#/vault/${game.id}`), 'lamp w', 'lock'),
       h('p.sub.small.center', t('res.notes.hint')),
     ];
@@ -111,8 +90,7 @@ export default async function results(id) {
     const sec = (title, list) => (list?.length ? h('div.kv', h('h3', title), h('ul.list', list.map((x) => h('li', x)))) : null);
     return [
       portraitCard(game, p.id, { reveal: first, tools: pictureTools(game, p.id, refresh, reroll) }), aiStatus(),
-      btn(t('res.more5'), async (e) => { e.currentTarget.disabled = true; await addMore(game, 5); go(`#/play/${game.id}`); }, 'ghost w', 'plus'),
-      h('div.row', btn(t('res.share'), () => doShareCard(game, p.id), 'soft', 'share'), btn(t('res.pdf'), () => printGame(game, p.id, selfPrint(P)), 'soft', 'print')),
+      h('div.row', btn(t('res.more5'), async (e) => { e.currentTarget.disabled = true; await addMore(game, 5); go(`#/play/${game.id}`); }, 'ghost', 'plus'), btn(t('res.pdf'), () => printGame(game, p.id, selfPrint(P)), 'ghost', 'print')),
       h('section.paper.stack', P.summary && P.summary.trim() !== (game.res.avatar?.[p.id]?.about || '').trim() ? h('p', { style: { fontSize: '18px' } }, P.summary) : null,
         sec(t('self.fills'), P.fills), sec(t('self.values'), P.values), sec(t('self.wants'), P.wants), sec(t('self.strengths'), P.strengths),
         sec(t('self.reflect'), P.reflect), P.step ? h('div.kv', h('h3', t('self.step')), h('p', P.step)) : null),

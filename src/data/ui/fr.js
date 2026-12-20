@@ -46,7 +46,7 @@ export default {
   'reply.title': '{name} te défie de deviner ses réponses', 'reply.text': ['{n} question sur {name}. Après chacune, tu sauras si tu as vu juste.', '{n} questions sur {name}. Après chacune, tu sauras si tu as vu juste.'],
   'reply.yourname': 'Ton prénom', 'reply.yourname.ph': 'Prénom', 'reply.start': 'Commencer à deviner', 'reply.q': 'Question pour {name}',
 
-  'res.answers': 'Toutes les réponses', 'res.share': 'Image', 'res.pdf': 'PDF', 'res.saved': 'Image enregistrée', 'res.more5': '5 questions de plus', 'res.redraw': 'Autre allure',
+  'res.answers': 'Toutes les réponses', 'res.share': 'Partager', 'res.pdf': 'PDF', 'res.saved': 'Image enregistrée', 'res.more5': '5 questions de plus', 'res.redraw': 'Autre allure',
   'res.notes': 'Enveloppe secrète', 'res.notes.hint': 'Réservée à l’animateur. S’ouvre avec le code choisi au début.',
   'res.ai.working': 'L’IA affine le personnage et les résultats…',
   'res.draw.title': 'Dessiner avec l’IA', 'res.draw.text': 'L’IA dessine le personnage dans le style choisi. Cela peut prendre jusqu’à deux minutes.', 'res.draw.ai': 'Dessiner', 'res.draw.wait': 'Je dessine…', 'res.draw.simple': 'Voir le dessin simple', 'res.draw.showai': 'Voir le dessin de l’IA',
@@ -108,4 +108,5 @@ export default {
   'about.text': '{name} est un jeu de conversation : des questions qui rapprochent. Code ouvert, sans pub et sans compte obligatoire.',
   'about.privacy': 'Nous ne collectons aucune donnée. Tout reste dans ton navigateur, et dans ton propre compte si tu te connectes avec Google.',
   'link.bad': 'Ce lien ne s’est pas ouvert', 'link.bad.d': 'Il a peut-être été copié en partie. Demande à le recevoir de nouveau.',
+  'share.cta': 'Qui es-tu vraiment ? Découvre-toi, toi et tes proches', 'share.text': 'Mon portrait sur Wish & Tell : « {title} ». Essaie sur toi ou un proche, ça prend 5 minutes : {url}', 'share.saved': 'Image enregistrée, texte avec le lien copié',
 };
