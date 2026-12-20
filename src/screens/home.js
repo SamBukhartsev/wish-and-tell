@@ -62,11 +62,10 @@ export function pickGuessKind() {
 
 export default function home() {
   const games = store.games();
-  // Two clear ways in. Knowing yourself stays one quiet link below them.
   const modes = h('div.modes',
     mode('interview', () => go('#/new/interview')),
     mode('guess', pickGuessKind),
-    h('button.btn.link.self-link', { type: 'button', onclick: () => go('#/new/self') }, icon('mirror'), t('home.self')));
+    mode('self', () => go('#/new/self')));
   const list = h('div.games', games.slice(0, 30).map((g) => {
     const { names, sub } = gameLine(g);
     return h('div', { style: { position: 'relative' } },
@@ -76,11 +75,11 @@ export default function home() {
   const active = games.find((g) => !g.done && answeredCount(g) > 0 && g.mode !== 'reply' && !g.remote);
   return {
     node: h('div.screen',
-      h('header.top', iconBtn('gear', t('settings.title'), () => go('#/settings')), langPill(changeLang), h('span.grow'), accountBtn()),
+      h('header.top', iconBtn('gear', t('settings.title'), () => go('#/settings')), langPill(changeLang), h('span.grow'), iconBtn('cards', t('decks.title'), () => go('#/decks')), accountBtn()),
       hero(),
       active ? h('button.note-card', { type: 'button', onclick: () => openGame(active) }, icon('arrowNext', 'flip'), h('div', h('b', t('home.continue', { name: gameLine(active).names })), h('span', t('home.progress', { a: answeredCount(active), b: active.qs.length })))) : null,
       modes,
-      aiReady() || !games.some((g) => g.done) ? null : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai') }, icon('spark'), h('div', h('b', t('home.ai.title')), h('span', t('home.ai.text')))),
+      aiReady() ? null : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai') }, icon('spark'), h('div', h('b', t('home.ai.title')), h('span', t('home.ai.text')))),
       games.length ? h('div.section-h', h('span', t('home.games'))) : null,
       games.length ? list : null,
       h('p.sub.center.small', { style: { marginTop: '8px' } }, t('home.privacy')),

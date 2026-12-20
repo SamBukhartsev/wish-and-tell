@@ -440,3 +440,6 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 .qr{width:160px;background:#fff;border-radius:12px;padding:6px}
 .qr:empty{display:none}
 .qr svg{display:block;width:100%;height:auto}
+.err-box details summary{cursor:pointer;font-size:var(--t-s);min-height:32px;display:flex;align-items:center}
+.err-box code{display:block;font-size:12px;line-height:1.4;word-break:break-word;opacity:.85;white-space:pre-wrap}
+.err-box .row .btn{min-height:40px}

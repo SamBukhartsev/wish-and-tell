@@ -1,7 +1,7 @@
 import { h, copyText, fmtDate } from '../util.js';
 import { t, lang, ensureLang } from '../i18n.js';
 import { store } from '../store.js';
-import { topbar, icon, btn, toast, statusBox, errorText, waitBox } from '../ui.js';
+import { topbar, icon, btn, toast, statusBox, errorBox, waitBox } from '../ui.js';
 import * as E from '../engine.js';
 import { CURRENCIES, USD_RATE } from '../data/bank.js';
 import { hashPin, giftsFor, offlineGiftsFor, aiBusy } from '../game.js';
@@ -84,8 +84,8 @@ export default async function vault(id) {
       h('label.field', h('span', t('vault.currency')), sel), h('p.sub.small', cur === base ? t('vault.cur.local') : live ? [t('vault.cur.live', { a: base, b: cur, v: live.v.toFixed(live.v < 1 ? 4 : 2), d: live.d }), ' ', h('a', { href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener' }, 'Rates By Exchange Rate API')] : t('vault.cur.approx'))));
     if (aiBusy(game.id) || busy) parts.push(statusBox('', t('vault.ai.working'), h('span.dots', { style: { marginInlineStart: '8px' } }, h('i'), h('i'), h('i'))));
     else if (!ai && aiReady()) parts.push(btn(t('vault.ai.make'), () => makeAI(false), 'lamp', 'spark'));
-    else if (!ai) parts.push(h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai') }, icon('spark'), h('div', h('b', t('vault.noai')), h('span', t('vault.noai.d')))));
-    if (errMsg) parts.push(statusBox('bad', errMsg));
+    else if (!ai) parts.push(h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai?back=' + encodeURIComponent(location.hash)) }, icon('spark'), h('div', h('b', t('vault.noai')), h('span', t('vault.noai.d')))));
+    if (errMsg) parts.push(errorBox(errMsg, () => makeAI(true)));
     if (data.portrait) parts.push(card(t('vault.portrait', { name: who.name }), h('p', data.portrait)));
     if (data.concrete?.length) parts.push(card(t('vault.concrete'), h('p.sub.small', t('vault.concrete.d')), h('div', data.concrete.map((i) => h('div.idea', h('b', i.name, i.type ? h('span.ty', typeLabel(i.type)) : null), h('span.price', M(i.price)), (i.from || i.note) ? h('small', [i.from ? t('vault.from', { a: i.from }) : '', i.from && i.note ? ' · ' : '', i.note || '']) : null)))));
     if (data.own?.length) parts.push(card(t('vault.own'), h('p.sub.small', t('vault.own.d')), h('div', data.own.map((o) => h('div.qa', h('b', o.q), h('span', '«' + o.text + '»'))))));
@@ -125,7 +125,7 @@ export default async function vault(id) {
   let busy = false, errMsg = '';
   async function makeAI(force) {
     busy = true; errMsg = ''; paint();
-    try { await giftsFor(game, { force }); } catch (e) { errMsg = errorText(e); }
+    try { await giftsFor(game, { force }); } catch (e) { errMsg = e; }
     busy = false; game = store.game(game.id); paint();
   }
   function paint() {

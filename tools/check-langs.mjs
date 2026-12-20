@@ -11,7 +11,7 @@ const walk = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => {
   else if (p.endsWith('.js')) for (const m of readFileSync(p, 'utf8').matchAll(/\bt\(\s*'([^']+)'/g)) used.add(m[1]);
 });
 walk(root + 'src');
-const dyn = { 'ai.err.': ['none', 'key', 'quota', 'model', 'credits', 'bad', 'network', 'timeout', 'aborted', 'server', 'empty', 'blocked', 'parse'], 'ai.p.': ['gemini', 'openrouter', 'openai', 'anthropic', 'groq', 'mistral', 'deepseek', 'xai', 'custom'], 'mode.': ['interview', 'guess', 'self', 'challenge', 'reply', 'interview.d', 'guess.d', 'self.d'], 'rel.': ['partner', 'friend', 'family', 'colleague', 'other'], 'style.': ['clay', 'water', 'book', 'night'], 'vault.type.': ['thing', 'experience', 'diy'] };
+const dyn = { 'ai.err.': ['none', 'key', 'quota', 'model', 'credits', 'bad', 'network', 'timeout', 'aborted', 'server', 'empty', 'blocked', 'parse', 'busy', 'bug'], 'ai.p.': ['gemini', 'openrouter', 'openai', 'anthropic', 'groq', 'mistral', 'deepseek', 'xai', 'custom'], 'mode.': ['interview', 'guess', 'self', 'challenge', 'reply', 'interview.d', 'guess.d', 'self.d'], 'rel.': ['partner', 'friend', 'family', 'colleague', 'other'], 'style.': ['clay', 'water', 'book', 'night'], 'vault.type.': ['thing', 'experience', 'diy'] };
 for (const [p, l] of Object.entries(dyn)) { used.delete(p); l.forEach((x) => used.add(p + x)); }
 used.delete('ai.steps.');
 const en = (await import(root + 'src/data/content/en.js')).default;

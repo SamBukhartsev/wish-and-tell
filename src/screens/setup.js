@@ -14,7 +14,7 @@ export default function setup(mode, query = '') {
   const params = new URLSearchParams(query || '');
   const st = store.settings();
   const me = st.me || {};
-  const s = { how: mode === 'interview' && syncAvailable() ? 'link' : 'near', deck: params.get('deck') || 'mix', length: mode === 'challenge' || mode === 'guess' ? 10 : 15, rel: '', g: '', g2: '' };
+  const s = { how: 'near', deck: params.get('deck') || 'mix', length: mode === 'challenge' || mode === 'guess' ? 10 : 15, rel: '', g: '', g2: '' };
 
   const name = input({ maxlength: 40, placeholder: mode === 'self' || mode === 'challenge' ? (me.name ? '' : t('setup.name.ph')) : '' });
   if ((mode === 'self' || mode === 'challenge') && me.name) { name.value = me.name; s.g = me.g || ''; }
@@ -103,14 +103,16 @@ export default function setup(mode, query = '') {
   const form = h('div.form');
   if (mode === 'interview') {
     form.append(
+      h('p.sub', t('setup.interview.note')),
       syncAvailable() ? field(t('setup.how'), howChips) : null,
       field(t('setup.name.player'), name),
       field(t('setup.rel'), relChips),
       field(t('setup.gender'), genderChips('g'), t('setup.gender.hint')),
       meField, signNote,
+      h('div.two', field(t('setup.age'), age), field(t('setup.city'), city)),
+      h('details.more', { open: true }, h('summary', t('setup.forideas')), h('div', field(t('setup.occasion'), occ), field(t('setup.budget'), bud), field(t('setup.skills'), skills))),
+      field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips),
       pinField,
-      h('details.more', h('summary', t('setup.forideas')), h('div', h('div.two', field(t('setup.age'), age), field(t('setup.city'), city)), field(t('setup.occasion'), occ), field(t('setup.budget'), bud), field(t('setup.skills'), skills))),
-      h('details.more', h('summary', t('setup.qsettings')), h('div', field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips))),
     );
   } else if (mode === 'self') {
     form.append(h('p.sub', t('setup.self.note')), field(t('setup.name.you'), name), field(t('setup.gender'), genderChips('g'), t('setup.gender.hint')), field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips));

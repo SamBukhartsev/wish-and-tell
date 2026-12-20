@@ -12,7 +12,9 @@ import { BRAND } from '../brand.js';
 
 const ORDER = ['gemini', 'openrouter', 'openai', 'anthropic', 'groq', 'mistral', 'deepseek', 'xai', 'custom'];
 
-export default function settings(section) {
+export default function settings(section, query = '') {
+  // Came here from a result to connect AI: offer the way straight back.
+  const backTo = (() => { const b = new URLSearchParams(query || '').get('back') || ''; return /^#\/(vault|result|w|play)\//.test(b) ? b : ''; })();
   const root = h('div.screen');
   let cfg = loadAI();
   let chosen = cfg.provider !== 'none' ? cfg.provider : 'gemini';
@@ -95,9 +97,11 @@ export default function settings(section) {
       chosen === 'custom' ? h('label', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, jsonToggle, t('ai.json')) : null,
       btn(t('ai.test'), (e) => test(e.currentTarget), 'lamp w'),
       testState ? statusBox(testState.kind, testState.text) : null,
+      backTo && testState?.kind === 'ok' ? btn(t('ai.backto'), () => go(backTo), 'lamp w', 'arrowNext') : null,
     );
     put(sec, h('h2', t('set.ai')), h('p.sub', t('ai.intro')),
       ready ? statusBox('ok', t('ai.on', { name: P.name, model: modelOf(cfg) })) : statusBox('', t('ai.off')),
+      backTo && ready && testState?.kind !== 'ok' ? btn(t('ai.backto'), () => go(backTo), 'soft w', 'arrowNext') : null,
       list, panel,
       aiReady(cfg) ? btn(t('ai.disconnect'), () => { const c = loadAI(); c.provider = 'none'; saveAI(c); cfg = c; testState = null; paint(); toast(t('ai.disconnected')); }, 'ghost') : null,
       h('p.sub.small', t('ai.privacy')));
@@ -141,7 +145,7 @@ export default function settings(section) {
     root.replaceChildren(topbar(t('settings.title')), langBox(), aiBox(), accountBox(), decksBox(), themeBox(), dataBox(), aboutBox());
   }
   paint();
-  if (section === 'ai') setTimeout(() => document.getElementById('ai')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  if (section === 'ai' || backTo) setTimeout(() => document.getElementById('ai')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   const off = onSync(() => paint());
-  return { node: root, cleanup: off, title: t('settings.title'), keepScroll: section === 'ai' };
+  return { node: root, cleanup: off, title: t('settings.title'), keepScroll: section === 'ai' || !!backTo };
 }

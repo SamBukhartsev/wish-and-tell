@@ -3,7 +3,7 @@ import { h, put, svgEl, clean, uid } from '../util.js';
 import { t, ensureLang, tagLabel, togetherFor, lang, hasLang } from '../i18n.js';
 import { adoptLang } from '../lang.js';
 import { store } from '../store.js';
-import { topbar, btn, statusBox, errorText, icon } from '../ui.js';
+import { topbar, btn, statusBox, errorBox, icon } from '../ui.js';
 import { readLink, unpackQs } from '../share.js';
 import { bankQuestion, offlineGifts, top, guessCurrency } from '../engine.js';
 import { traitsFromProfile, sanitizeTraits, render as avatarSvg } from '../avatar.js';
@@ -72,7 +72,7 @@ export async function openWish(payload) {
   const fake = { ...pseudo, qs: [...pseudo.qs, ...Object.keys(tags).map((tg) => ({ text: tagLabel(tg), opts: [{ t: tagLabel(tg), tags: [tg] }] }))], ans: [...pseudo.ans, ...Object.keys(tags).map(() => ({ sel: [0] }))] };
   const ideas = h('div.stack');
   const showIdeas = (data) => {
-    ideas.replaceChildren(...(data.themes || []).map((th) => h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, th.title), h('ul.list', (th.ideas || []).map((i) => h('li', i.name + (i.note ? ` — ${i.note}` : '')))))));
+    ideas.replaceChildren(...(data.concrete?.length ? [h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('vault.concrete')), h('ul.list', data.concrete.map((i) => h('li', i.name + (i.note ? ` — ${i.note}` : '')))))] : []), ...(data.themes || []).map((th) => h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, th.title), h('ul.list', (th.ideas || []).map((i) => h('li', i.name + (i.note ? ` — ${i.note}` : '')))))));
   };
   showIdeas(offlineGifts(fake, lang()));
   const ideasHead = ideas.childElementCount || aiReady() ? h('div.section-h', t('wish.ideas')) : null;
@@ -84,7 +84,15 @@ export async function openWish(payload) {
     x.sizes ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wish.sizes')), h('p', clean(x.sizes, 120))) : null,
     ideasHead,
     ideas,
-    aiReady() ? btn(t('vault.ai.make'), async (e) => { const b = e.currentTarget; b.disabled = true; try { const g = await aiGifts(fake, lang(), guessCurrency(fake), 'a'); showIdeas(g); b.remove(); } catch (err) { ideas.prepend(statusBox('bad', errorText(err))); b.disabled = false; } }, 'lamp', 'spark') : null,
+    aiReady() ? (() => {
+      const run = async (b) => {
+        b.disabled = true; ideas.querySelector('.err-box')?.remove();
+        const wait = statusBox('', t('vault.ai.working')); ideas.prepend(wait);
+        try { const g = await aiGifts(fake, lang(), guessCurrency(fake), 'a'); showIdeas(g); b.remove(); }
+        catch (err) { wait.remove(); ideas.prepend(errorBox(err, () => run(b))); b.disabled = false; }
+      };
+      return btn(t('vault.ai.make'), (e) => run(e.currentTarget), 'lamp', 'spark');
+    })() : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai?back=' + encodeURIComponent(location.hash)) }, icon('spark'), h('div', h('b', t('vault.noai')), h('span', t('vault.noai.d')))),
     together.length ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('vault.together')), h('ul.list', together.map((s) => h('li', s)))) : null,
     h('a.btn.ghost', { href: '#/' }, t('wish.try', { app: BRAND.name })));
   void icon;

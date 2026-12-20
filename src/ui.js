@@ -106,8 +106,17 @@ export function field(label, input, hint) {
 export const input = (props = {}) => h('input.inp', { type: 'text', autocomplete: 'off', ...props });
 export function waitBox(text) { return h('div.wait', h('span.dots', h('i'), h('i'), h('i')), h('p', text)); }
 export function statusBox(kind, text, extra) { return h('div.status.' + kind, icon(kind === 'ok' ? 'ok' : kind === 'bad' ? 'warn' : 'info'), h('div', text, extra || null)); }
+// An AI error people can act on: the plain reason, the technical details folded away, and the two ways forward.
+export function errorBox(e, retry) {
+  const tech = [e?.provider, e?.model, e?.status ? 'HTTP ' + e.status : '', e?.code, String(e?.message || '').slice(0, 300)].filter(Boolean).join(' · ');
+  const back = encodeURIComponent(location.hash || '#/');
+  return h('div.status.bad.err-box', icon('warn'), h('div.stack', { style: { gap: '8px' } },
+    h('span', errorText(e)),
+    tech ? h('details', h('summary', t('ai.err.details')), h('code', tech)) : null,
+    h('div.row', retry ? btn(t('ai.err.retry'), retry, 'soft', 'swap') : null, btn(t('ai.err.settings'), () => { location.hash = '#/settings/ai?back=' + back; }, 'ghost', 'gear'))));
+}
 export function errorText(e) {
-  const code = e?.code || 'server';
+  const code = e?.code || (e instanceof Error ? 'bug' : 'server');
   return t('ai.err.' + code) !== 'ai.err.' + code ? t('ai.err.' + code) : t('ai.err.server');
 }
 

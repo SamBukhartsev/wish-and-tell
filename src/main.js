@@ -26,7 +26,7 @@ const routes = [
   [/^#\/result\/(\w+)$/, results],
   [/^#\/vault\/(\w+)$/, vault],
   [/^#\/decks$/, decks],
-  [/^#\/settings(?:\/(\w+))?$/, settings],
+  [/^#\/settings(?:\/(\w+))?(?:\?(.*))?$/, settings],
   [/^#\/c\/([\w-]+)$/, openChallenge],
   [/^#\/r\/([\w-]+)$/, openResult],
   [/^#\/w\/([\w-]+)$/, openWish],

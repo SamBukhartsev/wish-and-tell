@@ -1,7 +1,7 @@
 import { h, put, uid } from '../util.js';
 import { t, deckName, deckAbout, qText, angles, lang } from '../i18n.js';
 import { store } from '../store.js';
-import { topbar, icon, btn, chips, sheet, statusBox, errorText, waitBox, confirmSheet, input } from '../ui.js';
+import { topbar, icon, btn, chips, sheet, statusBox, errorBox, waitBox, confirmSheet, input } from '../ui.js';
 import { DECKS, QUESTIONS } from '../data/bank.js';
 import { aiReady, aiDeck } from '../ai/index.js';
 import { go } from '../nav.js';
@@ -41,7 +41,7 @@ export default function decks() {
       out.replaceChildren(statusBox('ok', t('decks.ai.done', { name: deck.name })), btn(t('decks.play'), () => playSheet(deck.id), 'lamp'));
       if (!mineBox.firstChild) mineBox.append(h('div.section-h', t('decks.mine')));
       mineBox.firstChild.after(deckCard({ id: deck.id, name: deck.name, about: deck.focus, color: '#B9A6F5', qs: deck.qs.map((q) => q.text), custom: true }));
-    } catch (e) { out.replaceChildren(statusBox('bad', errorText(e))); }
+    } catch (e) { out.replaceChildren(errorBox(e)); }
     b.disabled = false;
   }
   const aiBox = aiReady()

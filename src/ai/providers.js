@@ -92,6 +92,7 @@ async function http(url, init, ms = 90000) {
     if (res.status === 404 || /not found|does not exist|unknown model|no such model|model_not_found|is not supported/.test(lower)) code = res.status === 401 ? 'key' : 'model';
     if (res.status === 402 || /insufficient|credit|billing|balance/.test(lower)) code = 'credits';
     if (res.status === 400 && code === 'server') code = 'bad';
+    if (code === 'server' && (res.status === 503 || /overload|unavailable|try again later/.test(lower))) code = 'busy';
     throw new AIError(code, msg, { status: res.status, retryAfter, body });
   }
   return body;
@@ -104,19 +105,33 @@ function parseRetry(h, body) {
 }
 
 // ——— One chat call ———
+// Busy servers ("overloaded", 500/503) usually answer on a second try a moment later.
+async function tryTwice(cfg, model, o, tier) {
+  try { return await chatWith(cfg, model, o, tier); }
+  catch (e) {
+    const wait = e.code === 'server' || e.code === 'busy' || e.code === 'empty' ? 2500 : e.code === 'quota' && e.retryAfter && e.retryAfter <= 8 ? e.retryAfter * 1000 : 0;
+    if (!wait || o.signal?.aborted) throw e;
+    await sleep(wait);
+    return chatWith(cfg, model, o, tier);
+  }
+}
 export async function chat(cfg, o) {
   const tier = o.tier || 'smart';
-  try { return await chatWith(cfg, modelOf(cfg, tier), o, tier); }
+  try { return await tryTwice(cfg, modelOf(cfg, tier), o, tier); }
   catch (e) {
     // The smartest models have the tightest free limits: if one is busy or unavailable, the fast one finishes the job.
     const fast = modelOf(cfg, 'fast');
-    if (tier === 'smart' && fast && fast !== modelOf(cfg, 'smart') && ['quota', 'model', 'server', 'timeout'].includes(e.code)) return chatWith(cfg, fast, o, 'fast');
+    if (tier === 'smart' && fast && fast !== modelOf(cfg, 'smart') && ['quota', 'model', 'server', 'busy', 'timeout', 'empty'].includes(e.code)) return tryTwice(cfg, fast, o, 'fast');
     // A fast model that this key doesn't have: use the chosen one instead.
     if (tier === 'fast' && e.code === 'model' && modelOf(cfg, 'smart') !== modelOf(cfg, 'fast')) return chatWith(cfg, modelOf(cfg, 'smart'), o, 'smart');
     throw e;
   }
 }
-async function chatWith(cfg, model, { system, user, json = false, maxTokens = 2600, temperature = 0.9, signal, timeout = 90000 }, tier) {
+async function chatWith(cfg, model, o, tier) {
+  try { return await chatRaw(cfg, model, o, tier); }
+  catch (e) { if (e && typeof e === 'object') { e.model = e.model || model; e.provider = e.provider || cfg.provider; } throw e; }
+}
+async function chatRaw(cfg, model, { system, user, json = false, maxTokens = 2600, temperature = 0.9, signal, timeout = 90000 }, tier) {
   const p = PROVIDERS[cfg.provider];
   if (!p) throw new AIError('none', 'AI is not connected');
   const key = cfg.keys?.[cfg.provider] || '';
