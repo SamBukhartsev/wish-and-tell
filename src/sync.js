@@ -85,7 +85,7 @@ function start(uid) {
   const flush = debounce(() => {
     for (const [key, { kind, item }] of queue) {
       const ref = kind === 'settings' ? fs.doc(db, 'users', uid, 'meta', 'settings') : fs.doc(db, 'users', uid, kind === 'game' ? 'games' : 'decks', item.id);
-      fs.setDoc(ref, clean(kind === 'settings' ? { lang: item.lang || null, theme: item.theme || null, updatedAt: item.updatedAt || Date.now() } : item)).catch((e) => set('error', e));
+      fs.setDoc(ref, clean(kind === 'settings' ? { lang: item.lang || null, theme: item.theme || null, wishlist: item.wishlist || null, updatedAt: item.updatedAt || Date.now() } : item)).catch((e) => set('error', e));
       queue.delete(key);
     }
   }, 800);

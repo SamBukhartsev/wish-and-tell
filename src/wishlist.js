@@ -9,8 +9,11 @@ import { btn, iconBtn, icon, toast } from './ui.js';
 export const safeUrl = (u) => { const s = clean(u, 300).trim(); return /^https?:\/\/[^\s]+$/i.test(s) ? s : ''; };
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 
-export function getList(game) { return game.res?.list || null; }
+// PERSONAL is the person's own wishlist: one list for all their games, kept in settings (and synced to their account).
+export const PERSONAL = Object.freeze({ personal: true });
+export function getList(game) { return game.personal ? store.settings().wishlist || null : game.res?.list || null; }
 export function setList(game, list) {
+  if (game.personal) { store.set('wishlist', { ...list, items: list.items.map(item), at: Date.now() }); return; }
   const g = store.game(game.id) || game;
   g.res = { ...(g.res || {}), list: { ...list, at: Date.now() } };
   store.saveGame(g);
@@ -30,7 +33,7 @@ export const inList = (game, text) => !!getList(game)?.items.some((i) => i.t.toL
 
 // The editor. kind: 'self' | 'host'. initial(): items to start with when there's no list yet.
 // actions(list): buttons under the list (send, share, copy...).
-export function listEditor(game, { kind, id, initial = () => [], actions = () => [], onChange = () => {} }) {
+export function listEditor(game, { kind, id, initial = () => [], actions = () => [], extra = null, onChange = () => {} }) {
   let L = getList(game);
   if (!L) { L = { items: initial().map(item), no: '', sizes: '' }; if (L.items.length) setList(game, L); }
   const save = debounce(() => { setList(game, L); onChange(L); }, 400);
@@ -65,6 +68,7 @@ export function listEditor(game, { kind, id, initial = () => [], actions = () =>
       h('header.blk-h', h('span.blk-ic', { 'aria-hidden': 'true' }, '📝'), h('h3', kind === 'self' ? t('wl.title.self') : t('wl.title.host')), L.items.length ? h('span.blk-n', String(L.items.length)) : null),
       kind === 'self' && L.items.length ? h('p.sub.small', t('wl.d.self')) : null,
       L.items.length ? h('ul.wl-list', L.items.map(row)) : h('p.sub.small', kind === 'self' ? t('wl.empty.self') : t('wl.empty.host')),
+      extra,
       h('div.wl-add', newIn, iconBtn('plus', t('wl.add'), () => add(newIn.value))),
       kind === 'self' ? h('label.field', h('span', t('wish.no')), h('textarea.inp', { maxlength: 300, placeholder: t('wish.no.ph'), oninput: (e) => { L.no = e.target.value; save(); } }, L.no || '')) : null,
       kind === 'self' ? h('label.field', h('span', t('wish.sizes')), h('input.inp', { maxlength: 120, value: L.sizes || '', placeholder: t('wish.sizes.ph'), oninput: (e) => { L.sizes = e.target.value; save(); } })) : null,
@@ -85,6 +89,16 @@ export function listText(L, title) {
 }
 export function copyListBtn(L, title) {
   return btn(t('wl.copy'), async () => { await copyText(listText(L, title)); toast(t('copied')); }, 'soft', 'copy');
+}
+// Makes the wishlist link, shows it with a QR code and a preview button, and opens the share sheet.
+export async function sendWishlist(L, { name, g, lang, av, tags, out, makeLink, qrSvg, shareLink, brand }) {
+  const items = (L.items || []).filter((i) => i.t.trim()).slice(0, 20).map((i) => ({ t: i.t.trim(), n: i.n || undefined, u: i.u || undefined }));
+  const link = await makeLink('w', { k: 'w', n: name, g, l: lang, av, likes: items.map((i) => i.t).slice(0, 12), items, no: (L.no || '').trim().slice(0, 300), sizes: (L.sizes || '').trim().slice(0, 120), tags: tags || {}, t: Date.now() });
+  const qr = h('div.qr'); qrSvg(link).then((sv) => { if (sv) qr.append(svgEl(sv)); else qr.remove(); });
+  out.replaceChildren(qr, h('div.linkbox', h('input.inp', { readonly: true, value: link, onfocus: (e) => e.target.select() })),
+    btn(t('wl.preview'), () => window.open(link, '_blank', 'noopener'), 'ghost w', 'eye'));
+  const r = await shareLink({ url: link, title: brand, text: t('wish.msg', { name }) });
+  if (r === 'copied') toast(t('copied'));
 }
 export async function shareText(text, title) {
   try { if (navigator.share) { await navigator.share({ title, text }); return 'shared'; } } catch (e) { if (e?.name === 'AbortError') return 'cancelled'; }

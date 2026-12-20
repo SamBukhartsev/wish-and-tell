@@ -10,7 +10,7 @@ import { makeLink, packQs, shareLink, qrSvg, storyCard, shareStory, printNode, a
 import { go, rerender } from '../nav.js';
 import { BRAND } from '../brand.js';
 import { sendReply } from '../sync.js';
-import { listEditor, copyListBtn } from '../wishlist.js';
+import { listEditor, copyListBtn, PERSONAL, getList, setList, inList, toggleInList, sendWishlist } from '../wishlist.js';
 import { shareLink as shareMsg } from '../share.js';
 
 let purify = null;
@@ -195,20 +195,23 @@ function compareSheet(game, r) {
 
 // Wish card: a link with what makes you happy, for the people who love you.
 // The wishlist: starts from what the answers showed, then it's theirs to edit and send.
+// The person's own wishlist, shared by all their games. This game adds suggestions to it.
 function selfList(game) {
   const p = game.players[0], P = game.res.portrait || {};
   const prof = E.profile(game, p.id);
-  const initial = () => [...new Set([...(P.wish || []), ...prof.picks.filter((x) => x.star).map((x) => x.text), ...E.top(prof.tags, 4).map((x) => tagLabel(x, game.lang))].filter(Boolean).map((x) => x[0].toLocaleUpperCase() + x.slice(1)))].slice(0, 8).map((x) => ({ t: x }));
+  const ideas = [...new Set([...(P.wish || []), ...prof.picks.filter((x) => x.star).map((x) => x.text), ...E.top(prof.tags, 4).map((x) => tagLabel(x, game.lang))].filter(Boolean).map((x) => x[0].toLocaleUpperCase() + x.slice(1)))].slice(0, 8);
+  // First time: start the list from this game (and any list this game kept before).
+  if (!getList(PERSONAL)) setList(PERSONAL, { items: [...(game.res.list?.items || []), ...ideas.map((x) => ({ t: x }))], no: game.res.list?.no || '', sizes: game.res.list?.sizes || '' });
   const out = h('div.stack');
-  const send = async (L) => {
-    const items = (L.items || []).filter((i) => i.t.trim()).slice(0, 20).map((i) => ({ t: i.t.trim(), n: i.n || undefined, u: i.u || undefined }));
-    const tags = Object.fromEntries(E.top(prof.tags, 6).map((x) => [x, prof.tags[x]]));
-    const link = await makeLink('w', { k: 'w', n: p.name, g: p.g, l: game.lang, av: game.res.avatar?.[p.id]?.traits, likes: items.map((i) => i.t).slice(0, 12), items, no: (L.no || '').trim().slice(0, 300), sizes: (L.sizes || '').trim().slice(0, 120), tags, t: Date.now() });
-    const qr = h('div.qr'); qrSvg(link).then((sv) => { if (sv) qr.append(svgEl(sv)); else qr.remove(); });
-    out.replaceChildren(qr, h('div.linkbox', h('input.inp', { readonly: true, value: link, onfocus: (e) => e.target.select() })));
-    const r = await shareLink({ url: link, title: BRAND.name, text: t('wish.msg', { name: p.name }) });
-    if (r === 'copied') toast(t('copied'));
+  const tags = Object.fromEntries(E.top(prof.tags, 6).map((x) => [x, prof.tags[x]]));
+  const send = (L) => sendWishlist(L, { name: p.name, g: p.g, lang: game.lang, av: game.res.avatar?.[p.id]?.traits, tags, out, makeLink, qrSvg, shareLink, brand: BRAND.name });
+  const sugg = h('div.sugg');
+  const paintSugg = () => {
+    const rest = ideas.filter((x) => !inList(PERSONAL, x));
+    sugg.replaceChildren(...(rest.length ? [h('small', '✨ ' + t('wl.from.game')), ...rest.map((x) => h('button.sugg-chip', { type: 'button', onclick: () => { toggleInList(PERSONAL, { t: x }); paintSugg(); ed.repaint(); } }, '+ ' + x))] : []));
   };
-  return listEditor(game, { kind: 'self', initial, actions: (L) => [h('div.row', btn(t('wl.send'), () => send(L), 'lamp', 'share'), copyListBtn(L, t('wl.title.self') + ': ' + p.name)), out] });
+  const ed = listEditor(PERSONAL, { kind: 'self', extra: sugg, actions: (L) => [h('div.row', btn(t('wl.send'), () => send(L), 'lamp', 'share'), copyListBtn(L, t('wl.title.self') + ': ' + p.name)), out], onChange: () => paintSugg() });
+  paintSugg();
+  return ed;
 }
 export { uid };

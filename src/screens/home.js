@@ -66,6 +66,9 @@ export default function home() {
     mode('interview', () => go('#/new/interview')),
     mode('guess', pickGuessKind),
     mode('self', () => go('#/new/self')));
+  // The person's own wishlist, one tap from home.
+  const wl = store.settings().wishlist?.items?.length || 0;
+  const wishBtn = h('button.note-card.wl-card', { type: 'button', onclick: () => go('#/wishlist') }, h('span.blk-ic', { 'aria-hidden': 'true' }, '📝'), h('div', h('b', t('wl.title.self') + (wl ? ` · ${wl}` : '')), h('span', wl ? t('wl.home.d') : t('wl.home.empty'))));
   const list = h('div.games', games.slice(0, 30).map((g) => {
     const { names, sub } = gameLine(g);
     return h('div', { style: { position: 'relative' } },
@@ -78,7 +81,7 @@ export default function home() {
       h('header.top', iconBtn('gear', t('settings.title'), () => go('#/settings')), langPill(changeLang), h('span.grow'), iconBtn('cards', t('decks.title'), () => go('#/decks')), accountBtn()),
       hero(),
       active ? h('button.note-card', { type: 'button', onclick: () => openGame(active) }, icon('arrowNext', 'flip'), h('div', h('b', t('home.continue', { name: gameLine(active).names })), h('span', t('home.progress', { a: answeredCount(active), b: active.qs.length })))) : null,
-      modes,
+      modes, wishBtn,
       aiReady() ? null : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai') }, icon('spark'), h('div', h('b', t('home.ai.title')), h('span', t('home.ai.text')))),
       games.length ? h('div.section-h', h('span', t('home.games'))) : null,
       games.length ? list : null,

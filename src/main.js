@@ -16,6 +16,7 @@ import decks from './screens/decks.js';
 import settings from './screens/settings.js';
 import { openChallenge, openResult, openWish } from './screens/incoming.js';
 import { waitScreen, askScreen } from './screens/remote.js';
+import wishlistScreen from './screens/wishlist.js';
 import { onReply } from './sync.js';
 
 const app = document.getElementById('app');
@@ -31,6 +32,7 @@ const routes = [
   [/^#\/r\/([\w-]+)$/, openResult],
   [/^#\/w\/([\w-]+)$/, openWish],
   [/^#\/wait\/(\w+)$/, waitScreen],
+  [/^#\/wishlist$/, wishlistScreen],
   [/^#\/s\/(\w+)$/, askScreen],
 ];
 let cleanup = null, seq = 0;
