@@ -23,7 +23,7 @@ function deckCard({ id, name, about, color, qs, custom }) {
 }
 
 export default function decks() {
-  const root = h('div.screen');
+  const root = h('div.screen.decks');
   let angle = angles()[0];
   const topic = input({ maxlength: 120, placeholder: t('decks.ai.topic.ph') });
   const out = h('div.stack');

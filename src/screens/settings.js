@@ -15,7 +15,7 @@ const ORDER = ['gemini', 'openrouter', 'openai', 'anthropic', 'groq', 'mistral',
 export default function settings(section, query = '') {
   // Came here from a result to connect AI: offer the way straight back.
   const backTo = (() => { const b = new URLSearchParams(query || '').get('back') || ''; return /^#\/(vault|result|w|play)\//.test(b) ? b : ''; })();
-  const root = h('div.screen');
+  const root = h('div.screen.settings');
   let cfg = loadAI();
   let chosen = cfg.provider !== 'none' ? cfg.provider : 'gemini';
   let models = [];

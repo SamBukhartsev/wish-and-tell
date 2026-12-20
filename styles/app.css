@@ -443,3 +443,34 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 .err-box details summary{cursor:pointer;font-size:var(--t-s);min-height:32px;display:flex;align-items:center}
 .err-box code{display:block;font-size:12px;line-height:1.4;word-break:break-word;opacity:.85;white-space:pre-wrap}
 .err-box .row .btn{min-height:40px}
+
+/* ——— Computers and tablets in landscape: use the width ——— */
+@media (min-width:900px){
+  #app{max-width:1120px;padding-inline:40px;padding-bottom:56px}
+  .bar{position:static;background:none;padding:var(--s4) 0 0}
+  .bar>div{max-width:none}
+  .home{grid-template-columns:1fr 1fr;column-gap:var(--s6);align-items:start}
+  .home>*{grid-column:1/-1}
+  .home .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:56px;padding-block:var(--s5)}
+  .home .hero .masthead{flex-direction:column;align-items:flex-start}
+  .home .word{font-size:clamp(48px,5vw,68px)}
+  .home .tag{font-size:var(--t-l)}
+  .home .modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .home .modes .mode{height:100%;grid-template-columns:1fr;align-content:start;gap:var(--s2);padding:var(--s5)}
+  .home .modes .mode .ic{grid-row:auto}
+  .home .games{grid-template-columns:1fr 1fr}
+  .home .note-card{max-width:none}
+  .setup,.settings,.vault,.play,.decks{width:100%;max-width:780px;margin-inline:auto}
+  .setup details.more>div{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+  .setup details.more>div>:last-child{grid-column:1/-1}
+  .play .opts{grid-template-columns:1fr 1fr}
+  .results{grid-template-columns:minmax(0,440px) minmax(0,1fr);column-gap:var(--s6);align-items:start}
+  .results>*{grid-column:2}
+  .results>header{grid-column:1/-1}
+  .results>.portrait{grid-column:1;grid-row:2/span 30;position:sticky;top:var(--s4)}
+}
+@media (min-width:1200px){.setup,.settings,.vault,.play,.decks{max-width:840px}}
+@media (min-width:900px){
+  .results:has(>.portrait~.portrait){grid-template-columns:minmax(0,1fr);max-width:840px;margin-inline:auto;width:100%}
+  .results:has(>.portrait~.portrait)>*{grid-column:1;grid-row:auto;position:static}
+}

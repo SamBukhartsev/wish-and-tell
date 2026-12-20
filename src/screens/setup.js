@@ -128,7 +128,7 @@ export default function setup(mode, query = '') {
   goBtn = btn(t('setup.start'), start, 'lamp');
   if (mode === 'interview') paintHow();
   return {
-    node: h('div.screen', topbar(t('mode.' + mode)), h('div.paper', form), h('div.bar', h('div', goBtn))),
+    node: h('div.screen.setup', topbar(t('mode.' + mode)), h('div.paper', form), h('div.bar', h('div', goBtn))),
     title: t('mode.' + mode),
   };
 }

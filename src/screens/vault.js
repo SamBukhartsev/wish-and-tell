@@ -48,7 +48,7 @@ export default async function vault(id) {
   let game = store.game(id);
   if (!game) { go('#/'); return h('div'); }
   await ensureLang(game.lang);
-  const root = h('div.screen');
+  const root = h('div.screen.vault');
   const L = lang();
   const isReply = game.mode === 'reply';
   const who = isReply ? game.players[0] : game.players[0];

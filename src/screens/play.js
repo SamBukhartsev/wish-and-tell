@@ -22,7 +22,7 @@ export default async function play(id) {
   await ensureLang(game.lang);
   if (game.done) { go(`#/result/${id}`); return h('div'); }
   if (game.remote?.role === 'host') { go(`#/wait/${id}`); return h('div'); }
-  const root = h('div.screen');
+  const root = h('div.screen.play');
   const S = { sel: [], own: [], star: false, pick: null, loadedPos: -1, draft: '' };
   const talks = talkGeneric(game.players[0]?.g, game.lang);
   const save = () => store.saveGame(game);

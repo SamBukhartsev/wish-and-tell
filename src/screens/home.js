@@ -74,7 +74,7 @@ export default function home() {
   }));
   const active = games.find((g) => !g.done && answeredCount(g) > 0 && g.mode !== 'reply' && !g.remote);
   return {
-    node: h('div.screen',
+    node: h('div.screen.home',
       h('header.top', iconBtn('gear', t('settings.title'), () => go('#/settings')), langPill(changeLang), h('span.grow'), iconBtn('cards', t('decks.title'), () => go('#/decks')), accountBtn()),
       hero(),
       active ? h('button.note-card', { type: 'button', onclick: () => openGame(active) }, icon('arrowNext', 'flip'), h('div', h('b', t('home.continue', { name: gameLine(active).names })), h('span', t('home.progress', { a: answeredCount(active), b: active.qs.length })))) : null,

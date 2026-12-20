@@ -67,7 +67,7 @@ export default async function results(id) {
   await ensureLang(game.lang);
   if (!game.done) { go(`#/play/${id}`); return h('div'); }
   game = ensureAutoResults(game);
-  const root = h('div.screen');
+  const root = h('div.screen.results');
   let first = true;
   const refresh = () => { game = store.game(id); if (game) { paint(); } };
   const aiStatus = () => (aiBusy(game.id) ? statusBox('', t('res.ai.working')) : null);
