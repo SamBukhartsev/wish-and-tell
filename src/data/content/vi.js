@@ -71,6 +71,12 @@ export default {
     t08: ['Bạn vô tình sưu tầm thứ gì?', ['Cốc', 'Nam châm và quà lưu niệm du lịch', 'Sổ và bút', 'Giày hoặc quần áo', 'Ảnh và video trong điện thoại']],
     t09: ['Bạn thật sự hay đeo phụ kiện gì?', ['Đồng hồ', 'Nhẫn hoặc vòng tay', 'Bông tai hoặc dây chuyền', 'Mũ, khăn', 'Gần như không']],
     t10: ['Bạn mở nhạc gì khi không ai nghe?', ['Pop, vặn hết cỡ', 'Rock hoặc metal', 'Jazz hoặc cổ điển', 'Rap hoặc điện tử', 'Nhạc tuổi thơ']],
+    t11: ["Món đồ nào trong nhà đã cần thay từ lâu mà bạn mãi chưa làm?", ["Tai nghe hoặc loa", "Túi hoặc ba lô", "Chăn, gối hoặc ga giường", "Cốc, ấm đun hoặc bình pha cà phê", "Giày đi bộ thoải mái"]],
+    t12: ["Cửa hàng nào bạn có thể lạc vào cả tiếng mà không hay?", ["Hiệu sách", "Đồ gia dụng và bát đĩa", "Đồ thể thao hoặc dã ngoại", "Văn phòng phẩm và đồ vẽ", "Chợ gia vị và bánh kẹo"]],
+    t13: ["Điều gì bạn muốn thử từ lâu mà chưa bắt đầu?", ["Làm gốm hoặc vẽ", "Một món hoặc nền ẩm thực mới", "Leo núi trong nhà, yoga hoặc bơi", "Chụp ảnh hoặc quay video", "Nhạc cụ hoặc nhảy"]],
+    t14: ["Nghi thức nhỏ nào làm nên buổi sáng của bạn?", ["Cà phê pha đúng điệu", "Một ấm trà ngon", "Nhạc hoặc podcast", "Giãn cơ hoặc đi bộ", "Yên tĩnh và mùi hương dễ chịu"]],
+    t15: ["Niềm vui nào bạn hiếm khi cho phép mình vì thấy quá xa xỉ?", ["Mát-xa hoặc spa", "Một nhà hàng thật ngon", "Mỹ phẩm tốt hoặc nước hoa", "Buổi hòa nhạc hoặc biểu diễn", "Đồ công nghệ mới"]],
+    t16: ["Bạn luôn mang theo thứ gì?", ["Điện thoại và tai nghe", "Bình nước hoặc ly giữ nhiệt", "Sổ và bút", "Máy ảnh", "Chút đồ ăn vặt trong túi"]],
 
     w01: ['Một ngày tự do, không việc gì phải làm. Kế hoạch là gì?', ['Ngủ đến trưa', 'Ghé một thành phố khác', 'Sáng tạo cả ngày', 'Rủ bạn bè tụ tập', 'Spa và một bữa trưa thật ngon']],
     w02: ['Bạn nhận được một tỷ, nhưng phải tiêu hết trong một tuần. Món đầu tiên?', ['Vé đi vòng quanh thế giới', 'Một căn nhà', 'Quà cho tất cả người mình thương', 'Chiếc xe mơ ước', 'Đầu tư, không tiêu đồng nào']],
@@ -124,6 +130,14 @@ export default {
     me: ['Sách ảnh những khoảnh khắc bên nhau', 'Hộp kỷ niệm: vé, mẩu giấy', 'Bản đồ sao của một ngày quan trọng', 'Ảnh cũ được phục chế và in lại', 'Lá thư mở sau một năm'],
     ca: ['Sổ kế hoạch chất lượng', 'Khóa học hoặc hội nghị trong ngành', 'Nâng cấp góc làm việc', 'Sách của một người đầu ngành', 'Giúp dự án: thiết kế, trang web, chụp ảnh'],
     an: ['Đồ đôi cho người ấy và thú cưng', 'Chân dung thú cưng', 'Đi trang trại, trại ngựa hoặc sở thú', 'Quyên góp cho trạm cứu hộ dưới tên người ấy', 'Bức vẽ thú cưng'],
+  },
+  clues: {
+    t11: ["Tai nghe không dây tốt hoặc loa nhỏ", "Túi hoặc ba lô dùng hằng ngày chắc chắn, đúng gu", "Chăn mềm hoặc bộ ga giường chất lượng", "Cốc đẹp, ấm đun tốt hoặc bình pha cà phê", "Giày đi bộ êm chân (lặng lẽ hỏi size)"],
+    t12: ["Thẻ quà tặng hiệu sách yêu thích kèm một cuốn bạn tự chọn", "Đĩa hoặc bình gốm làm thủ công", "Đồ cho chuyến đi: đèn đội đầu, bình giữ nhiệt hoặc chai nhỏ gọn", "Sổ giấy tốt và bộ bút hoặc bút dạ", "Một hộp gia vị, bánh kẹo hoặc trà từ chợ"],
+    t13: ["Buổi học thử làm gốm hoặc vẽ", "Lớp nấu ăn món đó", "Lần đầu trải nghiệm hoặc thẻ tập: leo núi, yoga hoặc bể bơi", "Buổi chụp ảnh dạo cùng nhiếp ảnh gia hoặc khóa cơ bản", "Buổi học thử nhạc cụ hoặc lớp nhảy"],
+    t14: ["Cà phê rang mới từ xưởng rang địa phương hoặc cối xay tay", "Trà lá kèm ấm hoặc lưới lọc", "Một tháng gói nghe nhạc hoặc sách nói", "Thảm yoga hoặc đồ tập thoải mái", "Nến thơm hoặc máy khuếch tán mùi yêu thích"],
+    t15: ["Một buổi mát-xa hoặc ngày spa", "Bữa tối ở nhà hàng họ từng nhắc", "Nước hoa hoặc đồ dưỡng yêu thích (lặng lẽ hỏi tên)", "Vé xem nghệ sĩ hoặc buổi diễn yêu thích", "Món đồ công nghệ họ ngắm mãi (kiểm tra đúng mẫu)"],
+    t16: ["Ốp điện thoại đẹp hoặc sạc không dây", "Bình hoặc ly giữ nhiệt tốt", "Bìa da cho sổ hoặc cây bút tốt", "Dây đeo máy ảnh, kính lọc hoặc bản in ảnh của họ", "Một hộp bánh kẹo hoặc đồ ăn vặt yêu thích"],
   },
   together: {
     tr: ['Một chuyến đi ngẫu hứng tới nơi mới', 'Một buổi tối lên kế hoạch chuyến đi mơ ước với bản đồ', 'Bữa tối món ăn của đất nước muốn đến'],

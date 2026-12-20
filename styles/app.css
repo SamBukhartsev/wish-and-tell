@@ -430,3 +430,4 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 .word .mark .bow circle{fill:var(--amp)}
 :root[data-theme=dark] .word .mark .bow path,:root[data-theme=dark] .word .mark .bow circle{fill:#FBF3E6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .word .mark .bow path,:root:not([data-theme=light]) .word .mark .bow circle{fill:#FBF3E6}}
+.vault-sec{font:600 var(--t-l)/1.2 var(--display);margin:var(--s4) 4px 0;color:var(--fg-on-bg,var(--fg))}

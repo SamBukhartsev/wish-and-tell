@@ -71,6 +71,12 @@ export default {
     t08: ['Was sammelt sich bei dir ganz von selbst?', ['Tassen', 'Magnete und Reisesouvenirs', 'Notizbücher und Stifte', 'Sneaker oder Kleidung', 'Fotos und Videos im Handy']],
     t09: ['Welche Accessoires trägst du wirklich?', ['Eine Uhr', 'Ringe oder Armbänder', 'Ohrringe oder einen Anhänger', 'Caps, Mützen, Schals', 'Fast nichts']],
     t10: ['Welche Musik hörst du, wenn niemand zuhört?', ['Pop auf voller Lautstärke', 'Rock oder Metal', 'Jazz oder Klassik', 'Rap oder Elektro', 'Lieder aus meiner Kindheit']],
+    t11: ["Was zu Hause müsste längst ersetzt werden, aber du kommst nie dazu?", ["Kopfhörer oder Lautsprecher", "Eine Tasche oder ein Rucksack", "Decke, Kissen oder Bettwäsche", "Tasse, Wasserkocher oder Kaffeekanne", "Bequeme Schuhe zum Spazieren"]],
+    t12: ["In welchem Laden könntest du eine Stunde verschwinden, ohne es zu merken?", ["Buchhandlung", "Wohnen und Geschirr", "Sport oder Outdoor", "Schreibwaren und Künstlerbedarf", "Ein Markt mit Gewürzen und Süßem"]],
+    t13: ["Was willst du schon lange ausprobieren und fängst nie an?", ["Töpfern oder Malen", "Eine neue Küche oder ein Gericht", "Klettern, Yoga oder Schwimmen", "Fotografie oder Video", "Ein Instrument oder Tanzen"]],
+    t14: ["Welches kleine Ritual macht deinen Morgen?", ["Kaffee, genau richtig gemacht", "Ein guter Tee", "Musik oder ein Podcast", "Dehnen oder ein Spaziergang", "Ruhe und ein schöner Duft"]],
+    t15: ["Welches Vergnügen gönnst du dir selten, weil es dir zu viel scheint?", ["Massage oder Spa", "Ein richtig gutes Restaurant", "Gute Kosmetik oder Parfum", "Ein Konzert oder eine Show", "Neue Technik oder ein Gadget"]],
+    t16: ["Was hast du immer dabei?", ["Handy und Kopfhörer", "Eine Trinkflasche oder einen Thermobecher", "Notizbuch und Stift", "Eine Kamera", "Etwas Leckeres in der Tasche"]],
 
     w01: ['Ein freier Tag, keine Pflichten. Was steht an?', ['Bis mittags schlafen', 'Spontan in eine andere Stadt', 'Den ganzen Tag kreativ sein', 'Freunde zusammentrommeln', 'Spa und ein gutes Mittagessen']],
     w02: ['Du bekommst eine Million, musst sie aber in einer Woche ausgeben. Erster Kauf?', ['Tickets um die Welt', 'Ein Haus', 'Alle meine Liebsten verwöhnen', 'Das Traumauto', 'Alles anlegen, nichts ausgeben']],
@@ -124,6 +130,14 @@ export default {
     me: ['Ein Fotobuch gemeinsamer Momente', 'Eine Erinnerungsbox: Tickets, Notizen', 'Eine Sternenkarte eines wichtigen Datums', 'Alte Fotos, restauriert und gedruckt', 'Ein Brief, den ihr in einem Jahr öffnet'],
     ca: ['Ein hochwertiger Planer', 'Ein Kurs oder eine Konferenz im Fachgebiet', 'Ein Upgrade für den Arbeitsplatz', 'Ein Buch einer Größe der Branche', 'Hilfe beim Projekt: Design, Website, Dreh'],
     an: ['Passende Sachen für Mensch und Haustier', 'Ein Porträt des Haustiers', 'Ein Besuch auf dem Hof, im Stall oder Zoo', 'Eine Spende ans Tierheim in diesem Namen', 'Eine Zeichnung des Haustiers'],
+  },
+  clues: {
+    t11: ["Gute kabellose Kopfhörer oder ein kleiner Lautsprecher", "Eine hochwertige Alltagstasche oder ein Rucksack in ihrem Stil", "Eine weiche Decke oder gute Bettwäsche", "Eine schöne Tasse, ein guter Wasserkocher oder eine Kaffeekanne", "Bequeme Sneaker zum Spazieren (Größe unauffällig herausfinden)"],
+    t12: ["Ein Gutschein für die Lieblingsbuchhandlung plus ein Buch, das du aussuchst", "Ein handgemachter Keramikteller oder eine Vase", "Etwas für Ausflüge: Stirnlampe, Thermoskanne oder kompakte Flasche", "Ein Notizbuch mit gutem Papier und Stifte oder Marker", "Eine Kiste Gewürze, Süßes oder Tee vom Markt"],
+    t13: ["Eine Probestunde Töpfern oder Malen", "Ein Kochkurs in dieser Küche", "Ein erster Besuch oder eine Karte: Kletterhalle, Yoga oder Schwimmbad", "Ein Fotospaziergang mit Fotograf oder ein Anfängerkurs", "Eine Probestunde an einem Instrument oder ein Tanzkurs"],
+    t14: ["Frisch gerösteter Kaffee von einer lokalen Rösterei oder eine Handmühle", "Loser Tee mit Kanne oder Teesieb", "Ein Monat Musik- oder Hörbuch-Abo", "Eine Yogamatte oder bequeme Sportkleidung", "Eine Duftkerze oder ein Diffusor mit dem Lieblingsduft"],
+    t15: ["Eine Massage oder ein Spa-Tag", "Ein Abendessen im erwähnten Restaurant", "Das Lieblingsparfum oder die Lieblingspflege (Namen unauffällig herausfinden)", "Tickets für den Lieblingskünstler oder eine Show", "Das Gadget, das schon lange angeschaut wird (genaues Modell prüfen)"],
+    t16: ["Eine schöne Handyhülle oder ein kabelloses Ladegerät", "Eine gute Thermoflasche oder ein Thermobecher", "Ein Lederumschlag fürs Notizbuch oder ein guter Stift", "Ein Kameragurt, ein Objektivfilter oder ein Abzug ihres Fotos", "Eine Schachtel ihrer Lieblingssüßigkeiten oder Snacks"],
   },
   together: {
     tr: ['Ein spontaner Ausflug an einen neuen Ort', 'Ein Abend, um die Traumreise zu planen', 'Ein Essen aus dem Land, wo es hingehen soll'],

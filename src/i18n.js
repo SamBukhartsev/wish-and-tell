@@ -73,6 +73,7 @@ export const deckAbout = (id, code = cur) => pickC(code, ['decks', id])?.[1] || 
 export const tagLabel = (tag, code = cur) => pickC(code, ['tags', tag]) || tag;
 export const valueLabel = (v, code = cur) => pickC(code, ['values', v]) || v;
 export const giftsFor = (tag, code = cur) => pickC(code, ['gifts', tag]) || [];
+export const clueFor = (id, k, code = cur) => pickC(code, ['clues', id])?.[k] || '';
 export const togetherFor = (tag, code = cur) => pickC(code, ['together', tag]) || [];
 export function titleFor(tag, g, code = cur) {
   const a = pickC(code, ['titles', tag]) || [''];

@@ -71,6 +71,12 @@ export default {
     t08: ['Farkında olmadan neyi biriktiriyorsun?', ['Kupaları', 'Magnetler ve seyahat hatıraları', 'Defterler ve kalemler', 'Spor ayakkabılar ya da kıyafetler', 'Telefondaki fotoğraf ve videolar']],
     t09: ['Gerçekten hangi aksesuarları takarsın?', ['Saat', 'Yüzük ya da bileklik', 'Küpe ya da kolye', 'Şapka, bere, atkı', 'Neredeyse hiç']],
     t10: ['Kimse dinlemiyorken hangi müziği açarsın?', ['Pop, sonuna kadar', 'Rock ya da metal', 'Caz ya da klasik', 'Rap ya da elektronik', 'Çocukluğumun şarkıları']],
+    t11: ["Evde uzun zamandır değişmeyi bekleyen ama bir türlü sıra gelmeyen şey ne?", ["Kulaklık ya da hoparlör", "Çanta ya da sırt çantası", "Battaniye, yastık ya da nevresim", "Kupa, su ısıtıcı ya da cezve", "Yürümek için rahat ayakkabı"]],
+    t12: ["Hangi dükkânda bir saat kaybolup fark etmezsin?", ["Kitapçı", "Ev eşyası ve tabak çanak", "Spor ya da outdoor", "Kırtasiye ve sanat malzemesi", "Baharat ve tatlı pazarı"]],
+    t13: ["Uzun zamandır denemek isteyip başlamadığın şey ne?", ["Seramik ya da resim", "Yeni bir mutfak ya da yemek", "Tırmanış, yoga ya da yüzme", "Fotoğraf ya da video", "Bir enstrüman ya da dans"]],
+    t14: ["Sabahını hangi küçük ritüel güzelleştirir?", ["Tam kıvamında kahve", "Güzel bir çay", "Müzik ya da podcast", "Esneme ya da yürüyüş", "Sessizlik ve güzel bir koku"]],
+    t15: ["Fazla geldiği için kendine nadiren izin verdiğin keyif ne?", ["Masaj ya da spa", "Gerçekten iyi bir restoran", "İyi kozmetik ya da parfüm", "Konser ya da gösteri", "Yeni teknoloji ya da bir alet"]],
+    t16: ["Yanında hep ne taşırsın?", ["Telefon ve kulaklık", "Su şişesi ya da termos bardak", "Defter ve kalem", "Fotoğraf makinesi", "Cebimde atıştırmalık"]],
 
     w01: ['Tamamen boş bir gün, hiçbir sorumluluk yok. Plan ne?', ['Öğlene kadar uyumak', 'Başka bir şehre kaçmak', 'Gün boyu bir şeyler üretmek', 'Arkadaşları toplamak', 'Spa ve harika bir öğle yemeği']],
     w02: ['Bir milyon kazandın ama bir haftada harcaman gerek. İlk alışveriş?', ['Dünya turu biletleri', 'Bir ev', 'Sevdiğim herkese hediyeler', 'Hayalimdeki araba', 'Yatırım, hiç harcamamak']],
@@ -124,6 +130,14 @@ export default {
     me: ['Ortak anılardan fotoğraf albümü', 'Anı kutusu: biletler, notlar', 'Önemli bir günün yıldız haritası', 'Restore edilip basılmış eski fotoğraflar', 'Bir yıl sonra açılacak mektup'],
     ca: ['Kaliteli bir ajanda', 'Alanında bir kurs ya da konferans', 'Çalışma masası yenilemesi', 'Alanının önde gelen isimlerinden birinin kitabı', 'Projesine yardım: tasarım, site, çekim'],
     an: ['Kendisi ve evcil hayvanı için uyumlu eşyalar', 'Evcil hayvanının portresi', 'Çiftlik, at çiftliği ya da hayvanat bahçesi gezisi', 'Onun adına barınağa bağış', 'Evcil hayvanının çizimi'],
+  },
+  clues: {
+    t11: ["İyi bir kablosuz kulaklık ya da küçük bir hoparlör", "Tarzına uygun, kaliteli bir günlük çanta ya da sırt çantası", "Yumuşak bir battaniye ya da kaliteli bir nevresim takımı", "Güzel bir kupa, iyi bir su ısıtıcı ya da cezve", "Yürümek için rahat spor ayakkabı (numarayı sessizce öğren)"],
+    t12: ["Sevdiği kitapçıdan hediye kartı ve senin seçtiğin bir kitap", "El yapımı seramik tabak ya da vazo", "Gezmeler için bir şey: kafa lambası, termos ya da küçük matara", "Kâğıdı güzel bir defter ve kalem ya da marker seti", "Pazardan bir kutu baharat, tatlı ya da çay"],
+    t13: ["Deneme seramik ya da resim dersi", "O mutfağa özel yemek atölyesi", "İlk giriş ya da kart: tırmanış salonu, yoga ya da havuz", "Bir fotoğrafçıyla foto yürüyüşü ya da başlangıç kursu", "Deneme enstrüman ya da dans dersi"],
+    t14: ["Yerel bir kavurucudan taze çekirdek ya da el değirmeni", "Demlik ya da süzgeçle dökme çay", "Bir aylık müzik ya da sesli kitap aboneliği", "Yoga matı ya da rahat spor kıyafeti", "Sevdiği kokuda mum ya da oda kokusu"],
+    t15: ["Masaj ya da spa günü", "Daha önce bahsettiği restoranda akşam yemeği", "Sevdiği parfüm ya da bakım ürünü (adını sessizce öğren)", "Sevdiği sanatçı ya da gösteri için bilet", "Uzun zamandır baktığı alet (modeli kontrol et)"],
+    t16: ["Güzel bir telefon kılıfı ya da kablosuz şarj", "İyi bir termos şişe ya da bardak", "Deri defter kabı ya da kaliteli bir kalem", "Kamera askısı, lens filtresi ya da kendi fotoğrafının baskısı", "En sevdiği tatlı ya da atıştırmalıklardan bir kutu"],
   },
   together: {
     tr: ['Yeni bir yere plansız bir kaçamak', 'Haritayla hayal seyahatini planladığınız bir akşam', 'Gitmek istediğiniz ülkenin yemekleri'],

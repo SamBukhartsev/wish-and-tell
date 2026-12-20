@@ -109,4 +109,5 @@ export default {
   'about.privacy': 'Chúng tôi không thu thập dữ liệu. Mọi thứ nằm trong trình duyệt của bạn, và trong tài khoản của chính bạn nếu đăng nhập bằng Google.',
   'link.bad': 'Liên kết không mở được', 'link.bad.d': 'Có thể liên kết chỉ được sao chép một phần. Hãy nhờ gửi lại.',
   'share.cta': 'Thật ra bạn là người thế nào? Hiểu mình và người thân', 'share.text': '{name} trên Wish & Tell: “{title}”. Hiểu bản thân hoặc người thân chỉ trong 5 phút: {url}', 'share.saved': 'Đã lưu ảnh, đã sao chép chữ kèm liên kết',
+  'vault.concrete': 'Ý tưởng cụ thể', 'vault.concrete.d': 'Mỗi ý tưởng đến từ một câu trả lời cụ thể.', 'vault.general': 'Hướng chung', 'vault.own': 'Bằng chính lời của họ', 'vault.own.d': 'Gợi ý chính xác nhất: điều họ tự viết ra.', 'vault.from': 'từ câu trả lời “{a}”',
 };

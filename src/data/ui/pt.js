@@ -109,4 +109,5 @@ export default {
   'about.privacy': 'Não coletamos dados. Tudo fica no seu navegador e, se você entrar com o Google, na sua própria conta.',
   'link.bad': 'Este link não abriu', 'link.bad.d': 'Talvez tenha sido copiado só em parte. Peça para mandarem de novo.',
   'share.cta': 'Quem é você de verdade? Descubra você e quem você ama', 'share.text': '{name} no Wish & Tell: “{title}”. Descubra você ou alguém próximo, leva 5 minutos: {url}', 'share.saved': 'Imagem salva, texto com o link copiado',
+  'vault.concrete': 'Ideias concretas', 'vault.concrete.d': 'Cada uma vem de uma resposta específica.', 'vault.general': 'Direções gerais', 'vault.own': 'Com as próprias palavras', 'vault.own.d': 'As pistas mais precisas: o que a pessoa escreveu por conta própria.', 'vault.from': 'da resposta “{a}”',
 };

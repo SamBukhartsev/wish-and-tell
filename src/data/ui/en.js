@@ -109,4 +109,5 @@ export default {
   'about.privacy': 'We collect no data. Everything lives in your browser, and in your own account if you sign in with Google.',
   'link.bad': 'This link didn’t open', 'link.bad.d': 'It may have been copied only in part. Ask for it again.',
   'share.cta': 'Who are you, really? Find out about yourself and the people close to you', 'share.text': '{name} in Wish & Tell: “{title}”. Discover yourself or someone close to you, it takes 5 minutes: {url}', 'share.saved': 'Picture saved, text with the link copied',
+  'vault.concrete': 'Specific ideas', 'vault.concrete.d': 'Each one follows from a specific answer.', 'vault.general': 'General directions', 'vault.own': 'In their own words', 'vault.own.d': 'The most precise hints: what they wrote themselves.', 'vault.from': 'from the answer “{a}”',
 };

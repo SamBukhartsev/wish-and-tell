@@ -71,6 +71,12 @@ export default {
     t08: ['Apa yang kamu koleksi tanpa sengaja?', ['Cangkir', 'Magnet dan suvenir perjalanan', 'Buku catatan dan pulpen', 'Sneakers atau pakaian', 'Foto dan video di ponsel']],
     t09: ['Aksesori apa yang benar-benar kamu pakai?', ['Jam tangan', 'Cincin atau gelang', 'Anting atau kalung', 'Topi, syal', 'Hampir tidak ada']],
     t10: ['Musik apa yang kamu putar saat tak ada yang mendengar?', ['Pop, volume penuh', 'Rock atau metal', 'Jazz atau klasik', 'Rap atau elektronik', 'Lagu masa kecil']],
+    t11: ["Barang apa di rumah yang sudah lama minta diganti, tapi belum sempat juga?", ["Headphone atau speaker", "Tas atau ransel", "Selimut, bantal, atau sprei", "Mug, ketel, atau teko kopi", "Sepatu nyaman untuk jalan"]],
+    t12: ["Di toko apa kamu bisa hilang sejam tanpa sadar?", ["Toko buku", "Perabot rumah dan peralatan makan", "Olahraga atau outdoor", "Alat tulis dan alat gambar", "Pasar rempah dan manisan"]],
+    t13: ["Apa yang sudah lama ingin kamu coba tapi belum mulai?", ["Keramik atau melukis", "Masakan atau menu baru", "Panjat tebing, yoga, atau renang", "Fotografi atau video", "Alat musik atau menari"]],
+    t14: ["Ritual kecil apa yang membuat pagimu?", ["Kopi yang diseduh pas", "Teh yang enak", "Musik atau podcast", "Peregangan atau jalan kaki", "Hening dan aroma yang enak"]],
+    t15: ["Kesenangan apa yang jarang kamu izinkan karena terasa berlebihan?", ["Pijat atau spa", "Restoran yang benar-benar enak", "Kosmetik bagus atau parfum", "Konser atau pertunjukan", "Teknologi baru atau gadget"]],
+    t16: ["Apa yang selalu kamu bawa?", ["Ponsel dan headphone", "Botol minum atau tumbler", "Buku catatan dan pena", "Kamera", "Camilan di saku"]],
 
     w01: ['Satu hari bebas, tanpa kewajiban. Apa rencananya?', ['Tidur sampai siang', 'Mampir ke kota lain', 'Berkarya seharian', 'Mengumpulkan teman', 'Spa dan makan siang mewah']],
     w02: ['Kamu dapat satu miliar, tapi harus habis dalam seminggu. Belanja pertama?', ['Tiket keliling dunia', 'Rumah', 'Hadiah untuk semua orang tersayang', 'Mobil impian', 'Investasi, tidak dibelanjakan']],
@@ -124,6 +130,14 @@ export default {
     me: ['Buku foto momen bersama', 'Kotak kenangan: tiket, catatan', 'Peta bintang dari tanggal penting', 'Foto lama yang direstorasi dan dicetak', 'Surat untuk dibuka setahun lagi'],
     ca: ['Agenda berkualitas', 'Kursus atau konferensi di bidangnya', 'Upgrade meja kerja', 'Buku dari tokoh di bidangnya', 'Bantuan proyeknya: desain, situs, foto'],
     an: ['Barang kembaran untuknya dan hewan peliharaannya', 'Potret hewan peliharaannya', 'Kunjungan ke peternakan, istal, atau kebun binatang', 'Donasi ke penampungan hewan atas namanya', 'Gambar hewan peliharaannya'],
+  },
+  clues: {
+    t11: ["Headphone nirkabel yang bagus atau speaker kecil", "Tas atau ransel harian berkualitas sesuai gayanya", "Selimut lembut atau set sprei berkualitas", "Mug cantik, ketel bagus, atau teko kopi", "Sepatu jalan yang nyaman (cari tahu ukurannya diam-diam)"],
+    t12: ["Voucher toko buku favorit plus satu buku pilihanmu", "Piring atau vas keramik buatan tangan", "Barang untuk jalan-jalan: senter kepala, termos, atau botol ringkas", "Buku catatan berkertas bagus dan set pena atau spidol", "Sekotak rempah, manisan, atau teh dari pasar"],
+    t13: ["Kelas percobaan keramik atau melukis", "Kelas memasak masakan itu", "Kunjungan pertama atau paket: panjat tebing, yoga, atau kolam renang", "Jalan-jalan foto bersama fotografer atau kursus pemula", "Kelas percobaan alat musik atau tari"],
+    t14: ["Biji kopi sangrai segar dari roastery lokal atau penggiling manual", "Teh daun dengan teko atau saringan", "Langganan musik atau buku audio sebulan", "Matras yoga atau baju olahraga nyaman", "Lilin aroma atau diffuser dengan wangi favoritnya"],
+    t15: ["Pijat atau sehari di spa", "Makan malam di restoran yang pernah disebutnya", "Parfum atau perawatan favoritnya (cari tahu namanya diam-diam)", "Tiket artis atau pertunjukan favoritnya", "Gadget yang sudah lama diincarnya (pastikan modelnya)"],
+    t16: ["Casing ponsel cantik atau pengisi daya nirkabel", "Botol atau tumbler termos yang bagus", "Sampul kulit buku catatan atau pena berkualitas", "Tali kamera, filter lensa, atau cetakan fotonya", "Sekotak manisan atau camilan favoritnya"],
   },
   together: {
     tr: ['Perjalanan dadakan ke tempat baru', 'Malam merencanakan perjalanan impian dengan peta', 'Makan malam khas negara yang ingin kalian datangi'],

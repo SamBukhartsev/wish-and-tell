@@ -71,6 +71,12 @@ export default {
     t08: ['O que você coleciona sem querer?', ['Canecas', 'Ímãs e lembranças de viagem', 'Cadernos e canetas', 'Tênis ou roupas', 'Fotos e vídeos no celular']],
     t09: ['Que acessórios você realmente usa?', ['Relógio', 'Anéis ou pulseiras', 'Brincos ou um colar', 'Bonés, chapéus, cachecóis', 'Quase nada']],
     t10: ['Que música você coloca quando ninguém está ouvindo?', ['Pop no volume máximo', 'Rock ou metal', 'Jazz ou clássica', 'Rap ou eletrônica', 'Músicas da minha infância']],
+    t11: ["Que coisa em casa pede para ser trocada há tempos, mas você nunca chega lá?", ["Fones ou uma caixinha de som", "Uma bolsa ou mochila", "Manta, travesseiro ou roupa de cama", "Caneca, chaleira ou cafeteira", "Sapatos confortáveis para caminhar"]],
+    t12: ["Em que loja você poderia sumir por uma hora sem perceber?", ["Livraria", "Casa e louça", "Esporte ou trilha", "Papelaria e artes", "Um mercado de temperos e doces"]],
+    t13: ["O que você quer experimentar há tempos e não começa?", ["Cerâmica ou pintura", "Uma cozinha ou prato novo", "Escalada, ioga ou natação", "Fotografia ou vídeo", "Um instrumento ou dança"]],
+    t14: ["Que pequeno ritual faz a sua manhã?", ["Café feito do jeito certo", "Um bom chá", "Música ou podcast", "Alongar ou caminhar", "Silêncio e um cheiro bom"]],
+    t15: ["Que prazer você raramente se permite por parecer demais?", ["Massagem ou spa", "Um restaurante muito bom", "Boa maquiagem, cuidados ou perfume", "Um show ou espetáculo", "Tecnologia nova ou um gadget"]],
+    t16: ["O que você sempre leva junto?", ["Celular e fones", "Garrafa de água ou copo térmico", "Caderno e caneta", "Uma câmera", "Algo gostoso no bolso"]],
 
     w01: ['Um dia livre, zero obrigações. Qual é o plano?', ['Dormir até meio-dia', 'Dar um pulo em outra cidade', 'Criar o dia todo', 'Juntar os amigos', 'Spa e um almoço incrível']],
     w02: ['Você ganha um milhão, mas precisa gastar em uma semana. Primeira compra?', ['Passagens pelo mundo', 'Uma casa', 'Presentes para todos que amo', 'O carro dos sonhos', 'Investir, sem gastar nada']],
@@ -124,6 +130,14 @@ export default {
     me: ['Um fotolivro de momentos juntos', 'Uma caixa de memórias: ingressos, bilhetes', 'O mapa do céu de uma data importante', 'Fotos antigas restauradas e impressas', 'Uma carta para abrir daqui a um ano'],
     ca: ['Uma agenda de qualidade', 'Um curso ou evento da área', 'Uma melhoria na mesa de trabalho', 'Um livro de uma referência da área', 'Ajuda no projeto: design, site, fotos'],
     an: ['Itens combinando para a pessoa e o pet', 'Um retrato do pet', 'Visita a uma fazenda, haras ou zoológico', 'Uma doação a um abrigo em nome dela', 'Um desenho do pet'],
+  },
+  clues: {
+    t11: ["Bons fones sem fio ou uma caixinha de som", "Uma bolsa ou mochila de qualidade para o dia a dia, no estilo da pessoa", "Uma manta macia ou um jogo de cama de qualidade", "Uma caneca bonita, uma boa chaleira ou cafeteira", "Tênis confortáveis para caminhar (descubra o tamanho com discrição)"],
+    t12: ["Um vale-presente da livraria favorita e um livro escolhido por você", "Um prato ou vaso de cerâmica artesanal", "Algo para passeios: lanterna de cabeça, garrafa térmica ou garrafinha compacta", "Um caderno de papel bom e um kit de canetas ou marcadores", "Uma caixa de temperos, doces ou chás do mercado"],
+    t13: ["Uma aula experimental de cerâmica ou pintura", "Uma aula de culinária dessa cozinha", "Uma primeira visita ou pacote: escalada, ioga ou piscina", "Um passeio fotográfico com fotógrafo ou curso para iniciantes", "Uma aula experimental de instrumento ou de dança"],
+    t14: ["Café recém-torrado de uma torrefação local ou um moedor manual", "Chá a granel com bule ou infusor", "Um mês de assinatura de música ou audiolivros", "Um tapete de ioga ou roupa esportiva confortável", "Uma vela aromática ou difusor com o cheiro favorito"],
+    t15: ["Uma massagem ou um dia de spa", "Um jantar no restaurante que a pessoa já mencionou", "O perfume ou cuidado favorito (descubra o nome com discrição)", "Ingressos para o artista ou espetáculo favorito", "Aquele gadget que a pessoa namora há tempos (confira o modelo)"],
+    t16: ["Uma capinha bonita ou um carregador sem fio", "Uma boa garrafa térmica ou copo térmico", "Uma capa de couro para caderno ou uma boa caneta", "Uma alça de câmera, um filtro ou uma impressão da foto da pessoa", "Uma caixa dos doces ou petiscos favoritos"],
   },
   together: {
     tr: ['Uma viagem de improviso para um lugar novo', 'Uma noite planejando a viagem dos sonhos com um mapa', 'Um jantar do país que vocês querem visitar'],

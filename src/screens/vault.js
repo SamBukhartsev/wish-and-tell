@@ -87,7 +87,10 @@ export default async function vault(id) {
     else if (!ai) parts.push(h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai') }, icon('spark'), h('div', h('b', t('vault.noai')), h('span', t('vault.noai.d')))));
     if (errMsg) parts.push(statusBox('bad', errMsg));
     if (data.portrait) parts.push(card(t('vault.portrait', { name: who.name }), h('p', data.portrait)));
+    if (data.concrete?.length) parts.push(card(t('vault.concrete'), h('p.sub.small', t('vault.concrete.d')), h('div', data.concrete.map((i) => h('div.idea', h('b', i.name, i.type ? h('span.ty', typeLabel(i.type)) : null), h('span.price', M(i.price)), (i.from || i.note) ? h('small', [i.from ? t('vault.from', { a: i.from }) : '', i.from && i.note ? ' · ' : '', i.note || '']) : null)))));
+    if (data.own?.length) parts.push(card(t('vault.own'), h('p.sub.small', t('vault.own.d')), h('div', data.own.map((o) => h('div.qa', h('b', o.q), h('span', '«' + o.text + '»'))))));
     (data.sets || []).forEach((s) => { const tot = (s.items || []).reduce((a, i) => a + (+i.price || 0), 0); parts.push(card(s.title, h('div', (s.items || []).map((i) => h('div.idea', h('b', i.name), h('span.price', M(i.price))))), tot ? h('div.total', t('vault.total') + ' ' + M(tot)) : null)); });
+    if (data.themes?.length) parts.push(h('h3.vault-sec', t('vault.general')));
     (data.themes || []).forEach((th) => parts.push(card(th.title, th.why ? h('p.sub.small', th.why) : null, h('div', (th.ideas || []).map((i) => h('div.idea', h('b', i.name, i.type ? h('span.ty', typeLabel(i.type)) : null), h('span.price', M(i.price)), i.note ? h('small', i.note) : null))))));
     if (data.together?.length) parts.push(card(t('vault.together'), h('ul.list', data.together.map((x) => h('li', x.name + (x.note ? ` — ${x.note}` : ''))))));
     if (data.avoid?.length) parts.push(card(t('vault.avoid'), h('ul.list', data.avoid.map((x) => h('li', x)))));
@@ -102,6 +105,7 @@ export default async function vault(id) {
   function ideasText(d, M) {
     let s = '';
     if (d.portrait) s += d.portrait + '\n\n';
+    if (d.concrete?.length) s += t('vault.concrete') + '\n' + d.concrete.map((i) => `- ${i.name} ${M(i.price)}${i.from ? ' (' + i.from + ')' : ''}`).join('\n') + '\n\n';
     (d.sets || []).forEach((x) => { s += x.title + '\n' + (x.items || []).map((i) => `- ${i.name} ${M(i.price)}`).join('\n') + '\n\n'; });
     (d.themes || []).forEach((x) => { s += x.title + '\n' + (x.ideas || []).map((i) => `- ${i.name} ${M(i.price)}${i.note ? ': ' + i.note : ''}`).join('\n') + '\n\n'; });
     if (d.together?.length) s += t('vault.together') + '\n' + d.together.map((x) => '- ' + x.name).join('\n') + '\n\n';
@@ -111,6 +115,7 @@ export default async function vault(id) {
   function printIdeas(d, M) {
     const box = h('div', h('h1', `${t('vault.title')}: ${who.name}`), h('p.muted', fmtDate(game.createdAt, L)));
     if (d.portrait) box.append(h('p', d.portrait));
+    if (d.concrete?.length) box.append(h('div.pp', h('h2', t('vault.concrete')), ...d.concrete.map((i) => h('div', `• ${i.name} — ${M(i.price)}${i.from ? ' · ' + i.from : ''}`))));
     (d.sets || []).forEach((x) => box.append(h('div.pp', h('h2', x.title), ...(x.items || []).map((i) => h('div', `• ${i.name} — ${M(i.price)}`)))));
     (d.themes || []).forEach((x) => box.append(h('div.pp', h('h2', x.title), ...(x.ideas || []).map((i) => h('div', `• ${i.name} — ${M(i.price)}${i.note ? ' · ' + i.note : ''}`)))));
     if (d.together?.length) box.append(h('div.pp', h('h2', t('vault.together')), ...d.together.map((x) => h('div', '• ' + x.name))));

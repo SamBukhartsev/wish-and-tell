@@ -109,4 +109,5 @@ export default {
   'about.privacy': '我们不收集任何数据。所有内容都保存在你的浏览器里；用 Google 登录时，保存在你自己的账号里。',
   'link.bad': '链接打不开', 'link.bad.d': '可能只复制了一部分。请对方再发一次。',
   'share.cta': '真实的你是什么样？了解自己，也了解身边的人', 'share.text': '{name} 在 Wish & Tell：“{title}”。花 5 分钟了解自己或身边的人：{url}', 'share.saved': '图片已保存，带链接的文字已复制',
+  'vault.concrete': '具体点子', 'vault.concrete.d': '每一条都来自某个具体回答。', 'vault.general': '大方向', 'vault.own': '用自己的话说', 'vault.own.d': '最准确的线索：对方亲手写下的内容。', 'vault.from': '来自回答“{a}”',
 };

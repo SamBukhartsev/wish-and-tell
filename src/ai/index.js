@@ -52,13 +52,14 @@ export async function aiFollowups(game, n, lang, opts) {
   return (r.questions || []).filter(OK_Q).slice(0, n).map((q) => customQuestion(q, 'ai')).filter((q) => q.opts.length >= 3);
 }
 export async function aiGifts(game, lang, currency, pid, opts) {
-  const r = await task(PR.gifts(game, lang, currency, pid), { ...opts, maxTokens: 4000, temperature: 0.8 });
-  if (!Array.isArray(r.themes)) throw new AIError('parse', 'no themes');
+  const r = await task(PR.gifts(game, lang, currency, pid), { ...opts, maxTokens: 7000, temperature: 0.8 });
+  if (!Array.isArray(r.themes) && !Array.isArray(r.concrete)) throw new AIError('parse', 'no themes');
   const num = (v) => (typeof v === 'number' ? v : parseFloat(String(v).replace(/[^\d.,]/g, '').replace(',', '.')));
   return {
     currency: String(r.currency || currency).toUpperCase().slice(0, 3),
     portrait: clean(r.portrait, 600),
-    themes: r.themes.slice(0, 8).map((t) => ({ title: clean(t.title, 80), why: clean(t.why, 240), ideas: (t.ideas || []).slice(0, 6).map((i) => ({ name: clean(i.name, 140), price: num(i.price), type: ['thing', 'experience', 'diy'].includes(i.type) ? i.type : 'thing', note: clean(i.note, 220) })) })),
+    concrete: (r.concrete || []).slice(0, 16).map((i) => ({ name: clean(i.name, 160), price: num(i.price), type: ['thing', 'experience', 'diy'].includes(i.type) ? i.type : 'thing', from: clean(i.from, 160), note: clean(i.note, 220) })).filter((i) => i.name),
+    themes: (r.themes || []).slice(0, 8).map((t) => ({ title: clean(t.title, 80), why: clean(t.why, 240), ideas: (t.ideas || []).slice(0, 6).map((i) => ({ name: clean(i.name, 140), price: num(i.price), type: ['thing', 'experience', 'diy'].includes(i.type) ? i.type : 'thing', note: clean(i.note, 220) })) })),
     sets: (r.sets || []).slice(0, 4).map((s) => ({ title: clean(s.title, 80), items: (s.items || []).slice(0, 5).map((i) => ({ name: clean(i.name, 140), price: num(i.price) })) })),
     together: (r.together || []).slice(0, 6).map((x) => (typeof x === 'string' ? { name: clean(x, 140) } : { name: clean(x.name, 140), note: clean(x.note, 200) })),
     avoid: (r.avoid || []).slice(0, 5).map((x) => clean(x, 160)),

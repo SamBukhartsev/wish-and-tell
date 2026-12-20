@@ -109,4 +109,5 @@ export default {
   'about.privacy': 'データは集めていません。すべてブラウザの中に、Googleでログインした場合はあなた自身のアカウントに保存されます。',
   'link.bad': 'リンクを開けませんでした', 'link.bad.d': '一部しかコピーされていないかもしれません。もう一度送ってもらってください。',
   'share.cta': '本当のあなたは？自分と大切な人を知ろう', 'share.text': 'Wish & Tell での{name}：「{title}」。自分や身近な人を5分で知ろう：{url}', 'share.saved': '画像を保存し、リンク付きのテキストをコピーしました',
+  'vault.concrete': '具体的なアイデア', 'vault.concrete.d': 'それぞれ特定の答えから導いています。', 'vault.general': '大まかな方向', 'vault.own': '本人の言葉で', 'vault.own.d': 'いちばん正確なヒント：自分で書いた答え。', 'vault.from': '答え「{a}」から',
 };

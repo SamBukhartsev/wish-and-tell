@@ -109,4 +109,5 @@ export default {
   'about.privacy': 'Kami tidak mengumpulkan data. Semuanya ada di perambanmu, dan di akunmu sendiri jika kamu masuk dengan Google.',
   'link.bad': 'Tautan ini tidak terbuka', 'link.bad.d': 'Mungkin hanya tersalin sebagian. Minta dikirim ulang.',
   'share.cta': 'Seperti apa kamu sebenarnya? Kenali dirimu dan orang terdekat', 'share.text': '{name} di Wish & Tell: “{title}”. Kenali dirimu atau orang terdekat, cuma 5 menit: {url}', 'share.saved': 'Gambar tersimpan, teks dengan tautan disalin',
+  'vault.concrete': 'Ide spesifik', 'vault.concrete.d': 'Masing-masing berasal dari jawaban tertentu.', 'vault.general': 'Arah umum', 'vault.own': 'Dengan kata-katanya sendiri', 'vault.own.d': 'Petunjuk paling tepat: apa yang ditulisnya sendiri.', 'vault.from': 'dari jawaban “{a}”',
 };

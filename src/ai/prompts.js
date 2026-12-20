@@ -72,7 +72,7 @@ ${history(game, lang)}
 Правила:
 - Глубина: про ценности, чувства, воспоминания, мечты, что приносит радость и смысл. Но тон тёплый и лёгкий, без психотерапевтической тяжести. Учитывай, кто игрок ведущему: с коллегой или малознакомым — без слишком личного; с партнёром или близким другом — можно глубже. Учитывай возраст.
 - Разнообразие: каждый вопрос на новую тему. Темы на выбор: ${RU_TOPICS}. Не повторяй уже раскрытое.
-- Там, где в ответах виден сильный интерес, задай уточняющий вопрос: что именно, в каком виде, как он это любит.
+- Там, где в ответах виден сильный интерес, задай уточняющий вопрос: что именно, в каком виде, как он это любит.${self ? '' : '\n- Минимум 2 вопроса из 5 — на конкретику, чтобы ответ называл вещь, место, вкус или имя: что дома просит замены, какой автор, сериал, артист или блогер сейчас нравится, что хочется попробовать, какое удовольствие себе не позволяет, куда рядом давно хочется сходить. Варианты ответа тоже конкретные (виды вещей и занятий), а не настроения.'}
 - Вопрос до 18 слов, на «ты». ${genderRule(game, lang)} Ровно 5 вариантов ответа, каждый до 8 слов, разные, честные, без шуточных пустышек. Варианты должны подходить для выбора нескольких сразу.
 ${focus}- К каждому варианту добавь 0–2 тега интересов из списка (код=смысл): ${tagList(lang)}.
 - В поле "talk" — короткая подсказка для обсуждения, до 12 слов.
@@ -91,7 +91,7 @@ Write the next ${n} question${n === 1 ? '' : 's'} (numbers ${total + 1}–${tota
 Rules:
 - Depth: values, feelings, memories, dreams, what brings joy and meaning. Warm and light in tone, no therapy heaviness. Mind the relation: with a colleague or acquaintance nothing too personal; with a partner or close friend you can go deeper. Mind the age.
 - Variety: each question on a new topic. Topics to choose from: ${EN_TOPICS}. Do not repeat what has been covered.
-- Where the answers show a strong interest, ask a follow-up: what exactly, in what form, how they like it.
+- Where the answers show a strong interest, ask a follow-up: what exactly, in what form, how they like it.${self ? '' : '\n- At least 2 of 5 questions dig for specifics, so the answer names a thing, place, taste or name: what at home needs replacing, which author, series, artist or creator they like right now, what they want to try, which pleasure they deny themselves, where nearby they have long wanted to go. The options are specific too (kinds of things and activities), not moods.'}
 - Question up to 18 words, addressing the player as "you" (informal). ${genderRule(game, lang)} Exactly 5 answer options, each up to 8 words, distinct and honest, no joke fillers. Options must work for choosing several at once.
 ${focus}- Add 0–2 interest tags to each option from this list (code=meaning): ${tagList(lang)}.
 - "talk": a short discussion prompt, up to 12 words.
@@ -112,9 +112,12 @@ export function gifts(game, lang, currency, pid) {
 Ответы игрока (несколько вариантов через «;», ★ — отмечено как важное):
 ${history(game, lang, p.id)}
 
-Опираясь на ответы, предложи идеи по всем темам, где виден интерес, и для каждой темы укажи, на какие ответы она опирается. Цены примерные, числом, в валюте ${currency} (код ISO 4217 — в поле currency). Цены реалистичные для места, где живёт игрок. Смешивай вещи, впечатления и то, что ведущий может сделать сам. Затем собери 3 готовых набора по 3–4 подарка, каждый в пределах бюджета. Добавь 3–4 идеи, как провести время вместе, и то, чего лучше не дарить, если это видно из ответов.
+Близкий человек и так знает общий характер игрока, поэтому главное — КОНКРЕТИКА.
+1. "concrete": 10–14 конкретных подарков, каждый вытекает из определённого ответа (особенно из своих слов игрока и ответов со ★). Называй предмет так, чтобы его можно было найти в магазине: вид, материал, формат, а если из ответов понятно — автор, жанр, бренд, модель, место. Плохо: «книга», «что-то для уюта», «сертификат». Хорошо: «керамическая турка ручной работы на 2 чашки», «абонемент на 4 занятия на скалодроме». В "from" — дословно ответ, на который опираешься. В "note" — что проверить или где искать.
+2. "themes": 3–5 общих направлений (тема, на что опирается, 3–5 идей в каждой) — на случай, если конкретное не подойдёт.
+Цены примерные, числом, в валюте ${currency} (код ISO 4217 — в поле currency), реалистичные для места, где живёт игрок. Смешивай вещи, впечатления и то, что ведущий может сделать сам. Собери 3 готовых набора по 3–4 подарка из конкретных идей, каждый в пределах бюджета. Добавь 3–4 идеи, как провести время вместе, то, чего лучше не дарить, если это видно из ответов, и в "tips" — что именно тихонько уточнить, чтобы не ошибиться (размер, модель, что уже есть).
 Всё на русском. ${JSON_ONLY(lang)}:
-{"currency":"${currency}","portrait":"2–3 предложения: какой он по ответам","themes":[{"title":"тема","why":"на какие ответы опирается","ideas":[{"name":"идея","price":200,"type":"thing|experience|diy","note":"почему и где искать"}]}],"sets":[{"title":"название набора","items":[{"name":"подарок","price":150}]}],"together":[{"name":"идея","note":"почему"}],"avoid":["чего лучше не дарить"],"tips":["что ещё стоит тихонько уточнить"]}`,
+{"currency":"${currency}","portrait":"2–3 предложения: какой он по ответам","concrete":[{"name":"конкретный подарок","price":150,"type":"thing|experience|diy","from":"ответ, на который опираешься","note":"что проверить или где искать"}],"themes":[{"title":"тема","why":"на какие ответы опирается","ideas":[{"name":"идея","price":200,"type":"thing|experience|diy","note":"почему и где искать"}]}],"sets":[{"title":"название набора","items":[{"name":"подарок","price":150}]}],"together":[{"name":"идея","note":"почему"}],"avoid":["чего лучше не дарить"],"tips":["что ещё стоит тихонько уточнить"]}`,
     };
   }
   return {
@@ -124,9 +127,12 @@ ${history(game, lang, p.id)}
 The player's answers (several options separated by ";", ★ = marked important):
 ${history(game, lang, p.id)}
 
-Based on the answers, suggest ideas for every topic where interest shows, and for each topic say which answers it rests on. Prices approximate, as numbers, in ${currency} (ISO 4217 code in "currency"), realistic for where the player lives. Mix things, experiences and things the host can make. Then build 3 ready sets of 3–4 gifts, each within the budget. Add 3–4 ideas for spending time together, and what to avoid giving if the answers show it.
+Someone close already knows the player's general character, so what matters is SPECIFICS.
+1. "concrete": 10–14 specific gifts, each following from a particular answer (especially the player's own words and ★ answers). Name the item so it can be found in a shop: kind, material, format, and when the answers allow it, the author, genre, brand, model or place. Bad: "a book", "something cosy", "a gift card". Good: "a handmade ceramic coffee pot for two cups", "a 4-session climbing gym pass". In "from" quote the exact answer it rests on. In "note" say what to check or where to look.
+2. "themes": 3–5 general directions (topic, what it rests on, 3–5 ideas each), in case the specific ones don't fit.
+Prices approximate, as numbers, in ${currency} (ISO 4217 code in "currency"), realistic for where the player lives. Mix things, experiences and things the host can make. Build 3 ready sets of 3–4 gifts from the specific ideas, each within the budget. Add 3–4 ideas for spending time together, what to avoid giving if the answers show it, and in "tips" exactly what to quietly find out to get it right (size, model, what they already have).
 Write everything in ${langName(lang)}. ${JSON_ONLY(lang)}:
-{"currency":"${currency}","portrait":"2–3 sentences: what they are like from the answers","themes":[{"title":"topic","why":"which answers it rests on","ideas":[{"name":"idea","price":200,"type":"thing|experience|diy","note":"why and where to look"}]}],"sets":[{"title":"set name","items":[{"name":"gift","price":150}]}],"together":[{"name":"idea","note":"why"}],"avoid":["what not to give"],"tips":["what else to quietly find out"]}`,
+{"currency":"${currency}","portrait":"2–3 sentences: what they are like from the answers","concrete":[{"name":"specific gift","price":150,"type":"thing|experience|diy","from":"the answer it rests on","note":"what to check or where to look"}],"themes":[{"title":"topic","why":"which answers it rests on","ideas":[{"name":"idea","price":200,"type":"thing|experience|diy","note":"why and where to look"}]}],"sets":[{"title":"set name","items":[{"name":"gift","price":150}]}],"together":[{"name":"idea","note":"why"}],"avoid":["what not to give"],"tips":["what else to quietly find out"]}`,
   };
 }
 

@@ -71,6 +71,12 @@ export default {
     t08: ['What do you collect without trying?', ['Mugs', 'Magnets and travel souvenirs', 'Notebooks and pens', 'Sneakers or clothes', 'Photos and videos on my phone']],
     t09: ['Which accessories do you actually wear?', ['A watch', 'Rings or bracelets', 'Earrings or a pendant', 'Caps, hats, scarves', 'Almost nothing']],
     t10: ['What music do you play when no one’s listening?', ['Pop, full volume', 'Rock or metal', 'Jazz or classical', 'Rap or electronic', 'Songs from my childhood']],
+    t11: ["What at home has long been asking to be replaced, but you never get round to it?", ["Headphones or a speaker", "A bag or backpack", "A blanket, pillow or bedding", "A mug, kettle or coffee pot", "Comfortable walking shoes"]],
+    t12: ["Which shop could you disappear into for an hour without noticing?", ["A bookshop", "Home goods and tableware", "Sports or outdoor gear", "Stationery and art supplies", "A market with spices and sweets"]],
+    t13: ["What have you been meaning to try for ages but haven’t started?", ["Pottery or painting", "A new cuisine or dish", "Climbing, yoga or swimming", "Photography or video", "A musical instrument or dancing"]],
+    t14: ["What small ritual makes your morning?", ["Coffee made just right", "A good cup of tea", "Music or a podcast", "A stretch or a walk", "Quiet and a nice scent"]],
+    t15: ["Which pleasure do you rarely allow yourself because it feels like too much?", ["A massage or spa", "A really good restaurant", "Good cosmetics or perfume", "A concert or a show", "New tech or a gadget"]],
+    t16: ["What do you always carry with you?", ["Phone and headphones", "A water bottle or travel mug", "A notebook and pen", "A camera", "Something tasty in my pocket"]],
 
     w01: ['A free day, zero obligations. What’s the plan?', ['Sleep till noon', 'Hop to another city', 'Create all day', 'Gather friends', 'A spa and a great lunch']],
     w02: ['You get a million, but it must be spent in a week. First purchase?', ['Tickets around the world', 'A house', 'Treats for everyone I love', 'The dream car', 'Invest it, spend nothing']],
@@ -124,6 +130,14 @@ export default {
     me: ['A photo book of shared moments', 'A memory box: tickets, notes', 'A star map of an important date', 'Old photos restored and printed', 'A letter to open in a year'],
     ca: ['A quality planner', 'A course or conference in their field', 'A desk upgrade', 'A book by a leader in their field', 'Help with their project: design, site, shoot'],
     an: ['Matching items for them and their pet', 'A portrait of their pet', 'A farm, stable or zoo visit', 'A donation to a shelter in their name', 'A drawing of their pet'],
+  },
+  clues: {
+    t11: ["Good wireless headphones or a small speaker", "A well-made everyday bag or backpack in their style", "A soft blanket or a quality bedding set", "A beautiful mug, a good kettle or a coffee pot", "Comfortable walking shoes or sneakers (quietly check the size)"],
+    t12: ["A gift card to their favourite bookshop plus one book you chose yourself", "A handmade ceramic plate or vase", "Something for trips out: a headlamp, a thermos or a compact bottle", "A notebook with good paper and a set of pens or markers", "A box of spices, sweets or tea from the market"],
+    t13: ["A trial pottery or painting class", "A cooking class in that cuisine", "A first visit or a pass: climbing gym, yoga studio or pool", "A photo walk with a photographer or a beginner course", "A trial lesson on an instrument or a dance class"],
+    t14: ["Freshly roasted beans from a local roaster or a hand grinder", "Loose-leaf tea with a teapot or infuser", "A month of a music or audiobook subscription", "A yoga mat or comfortable sportswear", "A scented candle or diffuser with a scent they love"],
+    t15: ["A massage or a spa day", "Dinner at a restaurant they’ve mentioned", "Their favourite perfume or skincare (quietly find out the name)", "Tickets to an artist or show they love", "The gadget they keep looking at (check the exact model)"],
+    t16: ["A nice phone case or a wireless charger", "A good insulated bottle or travel mug", "A leather notebook cover or a quality pen", "A camera strap, a lens filter or a print of their photo", "A box of their favourite sweets or snacks"],
   },
   together: {
     tr: ['A spontaneous trip somewhere new', 'An evening planning a dream trip with a map', 'A dinner from the country you want to visit'],

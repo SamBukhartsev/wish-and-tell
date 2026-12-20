@@ -109,4 +109,5 @@ export default {
   'about.privacy': 'Wir sammeln keine Daten. Alles bleibt in deinem Browser und, wenn du dich mit Google anmeldest, in deinem eigenen Konto.',
   'link.bad': 'Dieser Link ließ sich nicht öffnen', 'link.bad.d': 'Vielleicht wurde er nur teilweise kopiert. Bitte darum, ihn noch einmal zu schicken.',
   'share.cta': 'Wer bist du wirklich? Lerne dich und deine Liebsten kennen', 'share.text': '{name} bei Wish & Tell: „{title}“. Lerne dich oder einen lieben Menschen kennen, dauert 5 Minuten: {url}', 'share.saved': 'Bild gespeichert, Text mit Link kopiert',
+  'vault.concrete': 'Konkrete Ideen', 'vault.concrete.d': 'Jede folgt aus einer bestimmten Antwort.', 'vault.general': 'Allgemeine Richtungen', 'vault.own': 'In eigenen Worten', 'vault.own.d': 'Die genauesten Hinweise: was selbst geschrieben wurde.', 'vault.from': 'aus der Antwort „{a}“',
 };

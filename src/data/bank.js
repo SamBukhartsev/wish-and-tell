@@ -79,6 +79,13 @@ const Q = [
   ['t08', 'taste', 1, ['ho fo', 'tr me', 'bo cr', 'st', 'cr me']],
   ['t09', 'taste', 1, ['st te', 'st', 'st', 'st', 'st']],
   ['t10', 'taste', 1, ['mu !jo', 'mu', 'mu', 'mu', 'mu me']],
+  // "Clue" questions: the answer names something concrete, so the secret envelope can suggest a specific gift.
+  ['t11', 'taste', 1, ['mu te', 'tr st', 'ho', 'ho fo', 'sp na']],
+  ['t12', 'taste', 1, ['bo le', 'ho st', 'sp na', 'cr bo', 'fo']],
+  ['t13', 'taste', 1, ['cr', 'fo', 'sp ad', 'cr te', 'mu']],
+  ['t14', 'taste', 1, ['fo', 'fo ho', 'mu', 'sp we', 'we ho']],
+  ['t15', 'taste', 1, ['we', 'fo', 'st we', 'mu fi', 'te']],
+  ['t16', 'taste', 1, ['te mu', 'sp na', 'bo cr', 'cr tr', 'fo']],
 
   ['w01', 'whatif', 1, ['we', 'tr ad', 'cr', 'pe', 'we fo']],
   ['w02', 'whatif', 1, ['tr', 'ho', 'fa !cu', 'ad te', '!se ca']],
@@ -132,6 +139,17 @@ export const IDEA_META = {
   ca: [[1, 't'], [2, 'x'], [2, 't'], [1, 't'], [1, 'd']],
   an: [[1, 't'], [2, 't'], [1, 'x'], [1, 't'], [1, 'd']],
 };
+
+// Concrete idea per option of each clue question: [tier, type]. Texts: content `clues`.
+export const CLUE_META = {
+  t11: [[2, 't'], [2, 't'], [2, 't'], [1, 't'], [2, 't']],
+  t12: [[1, 't'], [1, 't'], [1, 't'], [1, 't'], [1, 't']],
+  t13: [[2, 'x'], [2, 'x'], [2, 'x'], [2, 'x'], [2, 'x']],
+  t14: [[1, 't'], [1, 't'], [1, 't'], [1, 't'], [1, 't']],
+  t15: [[2, 'x'], [2, 'x'], [2, 't'], [2, 'x'], [3, 't']],
+  t16: [[1, 't'], [1, 't'], [1, 't'], [1, 't'], [1, 't']],
+};
+export const CLUE_IDS = Object.keys(CLUE_META);
 
 // Rough price levels per tier in USD, used only when AI is off.
 export const TIER_USD = { 1: [15, 50], 2: [50, 200], 3: [200, 800] };

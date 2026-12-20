@@ -1,5 +1,5 @@
 // Game logic that works without AI: building sessions, reading answers, offline results.
-import { QUESTIONS, QBY, DECKS, STARTERS, TAGS, VALUES, IDEA_META, TIER_USD, CURRENCY_HINTS, USD_RATE } from './data/bank.js';
+import { QUESTIONS, QBY, DECKS, STARTERS, TAGS, VALUES, IDEA_META, CLUE_META, CLUE_IDS, TIER_USD, CURRENCY_HINTS, USD_RATE } from './data/bank.js';
 import * as I from './i18n.js';
 import { rng, shuffle, hashStr, clean } from './util.js';
 
@@ -64,9 +64,12 @@ export function buildSession({ mode, deck = 'mix', length = 15, rel = 'friend', 
   const tagCount = {};
   const bump = (q) => q.tags.flat().forEach((t) => { tagCount[t] = (tagCount[t] || 0) + 1; });
   picked.forEach(bump);
-  const remaining = shuffle(src.filter((q) => !picked.includes(q)), rand);
-  while (picked.length < length && remaining.length) {
-    const slot = picked.length / length; // 0 … 1 across the evening
+  // Interviews always include a few "clue" questions whose answers name something concrete.
+  const clues = mode === 'interview' ? shuffle(src.filter((q) => CLUE_IDS.includes(q.id) && !picked.includes(q)), rand).slice(0, length >= 25 ? 5 : length >= 15 ? 4 : 3) : [];
+  const target = length - clues.length;
+  const remaining = shuffle(src.filter((q) => !picked.includes(q) && !clues.includes(q)), rand);
+  while (picked.length < target && remaining.length) {
+    const slot = picked.length / target; // 0 … 1 across the evening
     const want = slot < 0.25 ? 1 : slot > 0.85 ? 1 : 3;
     let best = null, bestScore = -1e9;
     for (const q of remaining.slice(0, 40)) {
@@ -80,6 +83,9 @@ export function buildSession({ mode, deck = 'mix', length = 15, rel = 'friend', 
     remaining.splice(remaining.indexOf(best), 1);
     picked.push(best); bump(best);
   }
+  // Spread the clue questions through the part after the starters.
+  const head = picked.filter((q) => STARTERS.includes(q.id)).length;
+  clues.forEach((q, i) => { const at = head + Math.round(((i + 1) * (picked.length - head)) / (clues.length + 1)) + i; picked.splice(Math.min(at, picked.length), 0, q); });
   return picked.map((q) => q.id);
 }
 function startersFirst(list, used) {
@@ -110,7 +116,7 @@ export function profile(game, pid) {
         if (t.startsWith('!')) values[t.slice(1)] = (values[t.slice(1)] || 0) + w;
         else tags[t] = (tags[t] || 0) + w;
       });
-      picks.push({ q: i, text: q.opts[k]?.t, id: q.id, star: !!a.star });
+      picks.push({ q: i, k, text: q.opts[k]?.t, id: q.id, star: !!a.star });
     });
     (a.own || []).forEach((t) => picks.push({ q: i, text: t, own: true, star: !!a.star }));
   });
@@ -212,7 +218,14 @@ export function offlineGifts(game, lang) {
     return { title: cap(I.tagLabel(tag, lang)), why: why.join(' · ') || '', ideas: ideas.slice(0, 4).map((x) => ({ name: x.name, price: tierPrice(x.tier, cur), type: x.type === 'x' ? 'experience' : x.type === 'd' ? 'diy' : 'thing' })) };
   });
   const together = tags.flatMap((tag) => I.togetherFor(tag, lang).slice(0, 2)).slice(0, 6).map((name) => ({ name }));
-  return { currency: cur, themes, together, tips: I.clarifyList(lang), auto: true };
+  // Concrete ideas straight from clue answers, starred first.
+  const concrete = prof.picks.filter((p) => !p.own && CLUE_META[p.id]).sort((a, b) => b.star - a.star).map((p) => {
+    const [tier, type] = CLUE_META[p.id][p.k] || [1, 't'];
+    return { name: I.clueFor(p.id, p.k, lang), from: p.text, price: tierPrice(tier, cur), type: type === 'x' ? 'experience' : type === 'd' ? 'diy' : 'thing' };
+  }).filter((x) => x.name).slice(0, 10);
+  // Their own words are the most precise hints of all.
+  const own = prof.picks.filter((p) => p.own).map((p) => ({ q: game.qs[p.q]?.text || '', text: p.text })).slice(0, 8);
+  return { currency: cur, concrete, own, themes, together, tips: I.clarifyList(lang), auto: true };
 }
 // A price range, in a currency, for a tier.
 function tierPrice(tier, cur) {
