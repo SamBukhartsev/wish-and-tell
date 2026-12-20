@@ -114,7 +114,7 @@ export default function setup(mode, query = '') {
       field(t('setup.name.player'), name),
       field(t('setup.rel'), relChips),
       field(t('setup.gender'), genderChips('g'), t('setup.gender.hint')),
-      meField, signNote,
+      meField,
       h('div.two', field(t('setup.age'), age), field(t('setup.city'), city)),
       ideasBox,
       field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips),
