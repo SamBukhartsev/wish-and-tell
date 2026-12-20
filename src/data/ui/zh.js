@@ -108,5 +108,5 @@ export default {
   'about.text': '{name} 是一个聊天游戏：让人们更亲近的问题。开源、无广告、无需注册。',
   'about.privacy': '我们不收集任何数据。所有内容都保存在你的浏览器里；用 Google 登录时，保存在你自己的账号里。',
   'link.bad': '链接打不开', 'link.bad.d': '可能只复制了一部分。请对方再发一次。',
-  'share.cta': '真实的你是什么样？了解自己，也了解身边的人', 'share.text': '我在 Wish & Tell 的画像：“{title}”。用 5 分钟了解一下自己或身边的人吧：{url}', 'share.saved': '图片已保存，带链接的文字已复制',
+  'share.cta': '真实的你是什么样？了解自己，也了解身边的人', 'share.text': '{name} 在 Wish & Tell：“{title}”。花 5 分钟了解自己或身边的人：{url}', 'share.saved': '图片已保存，带链接的文字已复制',
 };

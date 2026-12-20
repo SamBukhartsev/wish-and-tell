@@ -36,7 +36,7 @@ async function doShareCard(game, pid, btnEl) {
   try {
     const svg = avatarSvg(av.traits);
     const blob = await storyCard({ svg, name: p.name, title: av.title, about: av.about, chips: topTags(game, pid), cta: t('share.cta'), lang: game.lang });
-    const text = t('share.text', { title: av.title || p.name, url: appUrl() });
+    const text = t('share.text', { name: p.name, title: av.title || p.name, url: appUrl() });
     const r = await shareStory(blob, `${BRAND.short} ${p.name}.png`.replace(/[^\p{L}\p{N} ._-]/gu, ''), text);
     if (r === 'downloaded') toast(t('share.saved'));
   } catch { toast(t('err.text')); }

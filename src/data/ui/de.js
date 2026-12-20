@@ -108,5 +108,5 @@ export default {
   'about.text': '{name} ist ein Gesprächsspiel: Fragen, die einander näherbringen. Offener Code, keine Werbung, kein Konto nötig.',
   'about.privacy': 'Wir sammeln keine Daten. Alles bleibt in deinem Browser und, wenn du dich mit Google anmeldest, in deinem eigenen Konto.',
   'link.bad': 'Dieser Link ließ sich nicht öffnen', 'link.bad.d': 'Vielleicht wurde er nur teilweise kopiert. Bitte darum, ihn noch einmal zu schicken.',
-  'share.cta': 'Wer bist du wirklich? Lerne dich und deine Liebsten kennen', 'share.text': 'Mein Porträt bei Wish & Tell: „{title}“. Probier es mit dir oder einem lieben Menschen aus, dauert 5 Minuten: {url}', 'share.saved': 'Bild gespeichert, Text mit Link kopiert',
+  'share.cta': 'Wer bist du wirklich? Lerne dich und deine Liebsten kennen', 'share.text': '{name} bei Wish & Tell: „{title}“. Lerne dich oder einen lieben Menschen kennen, dauert 5 Minuten: {url}', 'share.saved': 'Bild gespeichert, Text mit Link kopiert',
 };

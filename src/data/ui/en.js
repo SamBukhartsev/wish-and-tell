@@ -108,5 +108,5 @@ export default {
   'about.text': '{name} is a conversation game: questions that bring people closer. Open source, no ads, no accounts required.',
   'about.privacy': 'We collect no data. Everything lives in your browser, and in your own account if you sign in with Google.',
   'link.bad': 'This link didn’t open', 'link.bad.d': 'It may have been copied only in part. Ask for it again.',
-  'share.cta': 'Who are you, really? Find out about yourself and the people close to you', 'share.text': 'My portrait in Wish & Tell: “{title}”. Try it on yourself or someone close, it takes 5 minutes: {url}', 'share.saved': 'Picture saved, text with the link copied',
+  'share.cta': 'Who are you, really? Find out about yourself and the people close to you', 'share.text': '{name} in Wish & Tell: “{title}”. Discover yourself or someone close to you, it takes 5 minutes: {url}', 'share.saved': 'Picture saved, text with the link copied',
 };

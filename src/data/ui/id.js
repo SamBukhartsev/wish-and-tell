@@ -108,5 +108,5 @@ export default {
   'about.text': '{name} adalah permainan obrolan: pertanyaan yang mendekatkan orang. Sumber terbuka, tanpa iklan, tanpa wajib punya akun.',
   'about.privacy': 'Kami tidak mengumpulkan data. Semuanya ada di perambanmu, dan di akunmu sendiri jika kamu masuk dengan Google.',
   'link.bad': 'Tautan ini tidak terbuka', 'link.bad.d': 'Mungkin hanya tersalin sebagian. Minta dikirim ulang.',
-  'share.cta': 'Seperti apa kamu sebenarnya? Kenali dirimu dan orang terdekat', 'share.text': 'Potretku di Wish & Tell: “{title}”. Coba untuk dirimu atau orang terdekat, cuma 5 menit: {url}', 'share.saved': 'Gambar tersimpan, teks dengan tautan disalin',
+  'share.cta': 'Seperti apa kamu sebenarnya? Kenali dirimu dan orang terdekat', 'share.text': '{name} di Wish & Tell: “{title}”. Kenali dirimu atau orang terdekat, cuma 5 menit: {url}', 'share.saved': 'Gambar tersimpan, teks dengan tautan disalin',
 };

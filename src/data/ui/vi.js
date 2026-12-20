@@ -108,5 +108,5 @@ export default {
   'about.text': '{name} là trò chơi trò chuyện: những câu hỏi kéo mọi người lại gần nhau. Mã nguồn mở, không quảng cáo, không bắt buộc tài khoản.',
   'about.privacy': 'Chúng tôi không thu thập dữ liệu. Mọi thứ nằm trong trình duyệt của bạn, và trong tài khoản của chính bạn nếu đăng nhập bằng Google.',
   'link.bad': 'Liên kết không mở được', 'link.bad.d': 'Có thể liên kết chỉ được sao chép một phần. Hãy nhờ gửi lại.',
-  'share.cta': 'Thật ra bạn là người thế nào? Hiểu mình và người thân', 'share.text': 'Chân dung của mình trên Wish & Tell: “{title}”. Thử cho bạn hoặc người thân nhé, chỉ 5 phút: {url}', 'share.saved': 'Đã lưu ảnh, đã sao chép chữ kèm liên kết',
+  'share.cta': 'Thật ra bạn là người thế nào? Hiểu mình và người thân', 'share.text': '{name} trên Wish & Tell: “{title}”. Hiểu bản thân hoặc người thân chỉ trong 5 phút: {url}', 'share.saved': 'Đã lưu ảnh, đã sao chép chữ kèm liên kết',
 };

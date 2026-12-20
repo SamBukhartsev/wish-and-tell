@@ -108,5 +108,5 @@ export default {
   'about.text': '{name} est un jeu de conversation : des questions qui rapprochent. Code ouvert, sans pub et sans compte obligatoire.',
   'about.privacy': 'Nous ne collectons aucune donnée. Tout reste dans ton navigateur, et dans ton propre compte si tu te connectes avec Google.',
   'link.bad': 'Ce lien ne s’est pas ouvert', 'link.bad.d': 'Il a peut-être été copié en partie. Demande à le recevoir de nouveau.',
-  'share.cta': 'Qui es-tu vraiment ? Découvre-toi, toi et tes proches', 'share.text': 'Mon portrait sur Wish & Tell : « {title} ». Essaie sur toi ou un proche, ça prend 5 minutes : {url}', 'share.saved': 'Image enregistrée, texte avec le lien copié',
+  'share.cta': 'Qui es-tu vraiment ? Découvre-toi, toi et tes proches', 'share.text': '{name} sur Wish & Tell : « {title} ». Découvre-toi ou un proche, ça prend 5 minutes : {url}', 'share.saved': 'Image enregistrée, texte avec le lien copié',
 };

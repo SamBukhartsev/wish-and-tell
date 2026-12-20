@@ -108,5 +108,5 @@ export default {
   'about.text': '{name} es un juego de conversación: preguntas que acercan a las personas. Código abierto, sin anuncios y sin cuenta obligatoria.',
   'about.privacy': 'No recopilamos datos. Todo vive en tu navegador y, si inicias sesión con Google, en tu propia cuenta.',
   'link.bad': 'Este enlace no se abrió', 'link.bad.d': 'Quizá se copió solo en parte. Pide que te lo envíen otra vez.',
-  'share.cta': '¿Cómo eres de verdad? Descúbrete a ti y a los tuyos', 'share.text': 'Mi retrato en Wish & Tell: «{title}». Pruébalo contigo o con alguien cercano, son 5 minutos: {url}', 'share.saved': 'Imagen guardada y texto con el enlace copiado',
+  'share.cta': '¿Cómo eres de verdad? Descúbrete a ti y a los tuyos', 'share.text': '{name} en Wish & Tell: «{title}». Descúbrete a ti o a alguien cercano, son 5 minutos: {url}', 'share.saved': 'Imagen guardada y texto con el enlace copiado',
 };

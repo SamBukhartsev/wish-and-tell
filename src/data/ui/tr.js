@@ -108,5 +108,5 @@ export default {
   'about.text': '{name} bir sohbet oyunu: insanları yakınlaştıran sorular. Açık kaynak, reklamsız, hesap zorunluluğu yok.',
   'about.privacy': 'Hiçbir veri toplamıyoruz. Her şey tarayıcında kalır; Google ile giriş yaparsan kendi hesabında.',
   'link.bad': 'Bu bağlantı açılmadı', 'link.bad.d': 'Belki yarım kopyalanmıştır. Tekrar göndermesini iste.',
-  'share.cta': 'Aslında nasıl birisin? Kendini ve sevdiklerini tanı', 'share.text': 'Wish & Tell’deki portrem: “{title}”. Kendin ya da yakının için dene, 5 dakika sürüyor: {url}', 'share.saved': 'Görsel kaydedildi, bağlantılı metin kopyalandı',
+  'share.cta': 'Aslında nasıl birisin? Kendini ve sevdiklerini tanı', 'share.text': 'Wish & Tell’de {name}: “{title}”. Kendini ya da bir yakınını tanı, 5 dakika sürüyor: {url}', 'share.saved': 'Görsel kaydedildi, bağlantılı metin kopyalandı',
 };
