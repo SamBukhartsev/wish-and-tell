@@ -9,7 +9,7 @@ import { answeredCount, guessScore, bankQuestion } from '../engine.js';
 import { QUESTIONS } from '../data/bank.js';
 import { go } from '../nav.js';
 import { changeLang } from '../lang.js';
-import { BRAND } from '../brand.js';
+import { BRAND, MARK } from '../brand.js';
 
 // A circular postmark: the one graphic device on the home screen.
 const POSTMARK = `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="30" stroke-width="2.5"/><circle cx="50" cy="50" r="23" stroke-width="1.2"/><path d="M50 37v13l9 6" stroke-width="2.5" stroke-linecap="round"/><path d="M78 30c6 4 12 4 18 0M78 42c6 4 12 4 18 0M78 54c6 4 12 4 18 0M78 66c6 4 12 4 18 0" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -24,8 +24,9 @@ function todaysQuestion() {
 function hero() {
   const { text, day } = todaysQuestion();
   const [w1, w2] = BRAND.name.split('&').map((x) => x.trim());
+  const mark = h('span.mark'); mark.innerHTML = MARK;
   return h('section.hero',
-    h('div.masthead', h('h1.word', w2 ? [w1 + ' ', h('span.amp', '&'), ' ' + w2] : BRAND.name), h('p.tag', t('home.tagline'))),
+    h('div.masthead', h('h1.word', mark, h('span', w2 ? [w1 + ' ', h('span.amp', '&'), ' ' + w2] : BRAND.name)), h('p.tag', t('home.tagline'))),
     text ? h('figure.stamp.qotd', { style: { margin: '8px 6px 0' } }, h('div.face',
       h('span.postmark', { html: POSTMARK }),
       h('p.q', text),

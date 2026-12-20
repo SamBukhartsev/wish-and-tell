@@ -162,7 +162,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hero{display:grid;gap:var(--s4);padding-top:var(--s2)}
 .hero .masthead{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
 .word{font:600 clamp(36px,10vw,var(--t-3xl))/1 var(--display);letter-spacing:-.02em}
-.word .amp{color:var(--amp);font-weight:500}
+.word{display:flex;align-items:center;gap:.28em}
+.word .mark{display:block;width:.95em;height:1em;flex:none}
+.word .mark svg{display:block;width:100%;height:100%}
+.word .amp{color:var(--amp);font:700 1.2em/0 var(--hand);display:inline-block;transform:translateY(.04em);margin:0 .14em 0 .04em}
 .tag{color:var(--muted-on-bg);font-size:var(--t-m);max-width:34ch}
 .qotd{transform:rotate(-1.2deg);margin:var(--s2) 6px 0}
 .qotd .face{display:grid;gap:var(--s3);min-height:150px;align-content:space-between;position:relative}
@@ -422,3 +425,8 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 :root:is(:lang(zh),:lang(ja),:lang(hi),:lang(mr),:lang(bn),:lang(ar),:lang(ur),:lang(he),:lang(vi)) .talk{font:500 var(--t-m)/1.5 var(--sans)}
 :root:is(:lang(zh),:lang(ja),:lang(hi),:lang(mr),:lang(bn),:lang(ar),:lang(ur),:lang(he)) :is(i,em){font-style:normal}
 :root:lang(ja) :is(h1,h2,h3,.q,.qtext,.opt){word-break:auto-phrase}
+/* logo bow: cream on dark, wine on the light background */
+.word .mark .bow path{fill:var(--amp)}
+.word .mark .bow circle{fill:var(--amp)}
+:root[data-theme=dark] .word .mark .bow path,:root[data-theme=dark] .word .mark .bow circle{fill:#FBF3E6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .word .mark .bow path,:root:not([data-theme=light]) .word .mark .bow circle{fill:#FBF3E6}}

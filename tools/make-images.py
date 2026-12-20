@@ -34,7 +34,7 @@ with sync_playwright() as p:
     stamp = svg.split('<g id="fig">')[1].rsplit('</g></svg>', 1)[0]
     og = f"""<div style="position:relative;width:1200px;height:630px;background:#24131C;color:#FBF3E6">
       <div style="position:absolute;left:84px;top:0;bottom:0;width:700px;display:flex;flex-direction:column;justify-content:center">
-        <div style="font:600 104px/1 Literata,serif;letter-spacing:-2px">Wish <span style="color:#F7B538;font-weight:500">&amp;</span> Tell</div>
+        <div style="font:600 104px/1 Literata,serif;letter-spacing:-2px">Wish <span style="color:#F7B538;font:700 1.2em/0 Caveat,cursive;margin-right:.14em">&amp;</span> Tell</div>
         <div style="font:400 34px/1.3 'Golos Text',sans-serif;margin-top:24px;max-width:560px">{tag}</div>
         <div style="margin-top:40px;display:flex;flex-wrap:wrap;gap:10px;max-width:700px">{pills}</div>
       </div>
