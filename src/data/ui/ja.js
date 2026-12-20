@@ -7,7 +7,7 @@ export default {
   'home.continue': '続きから：{name}', 'home.progress': '{b}問中{a}問目', 'home.games': 'これまでのゲーム', 'home.noname': '名前なし', 'home.reply.of': '当てっこ中：{name}',
   'home.ai.title': 'AIをつなぐ（無料）', 'home.ai.text': '質問が答えに合わせて変わり、結果もより的確になります。AIなしでも遊べます。',
   'home.privacy': 'ログインするまで、回答はこの端末にだけ保存されます。',
-  'mode.interview': '相手を知る', 'mode.interview.d': 'あなたが質問し、相手が答えます。最後に相手は自分の肖像を見て、あなたはプレゼントのアイデアが入った秘密の封筒を受け取ります。',
+  'mode.interview': '相手を知る', 'mode.interview.d': 'リンクで質問を送るか、その場で聞いてみよう。相手には肖像が、あなたにはギフトのアイデアが入った秘密の封筒が届きます。',
   'mode.guess': 'お互いを当てる', 'mode.guess.d': '一台のスマホでふたりで、またはリンクで挑戦。どっちがよく知っている？',
   'mode.self': '自分を知る', 'mode.self.d': '自分について答えると、ポートレート、考えるための質問、身近な人へのヒントが届きます。',
   'mode.challenge': 'リンクで挑戦', 'mode.reply': '答えを当てる',
@@ -110,4 +110,5 @@ export default {
   'link.bad': 'リンクを開けませんでした', 'link.bad.d': '一部しかコピーされていないかもしれません。もう一度送ってもらってください。',
   'share.cta': '本当のあなたは？自分と大切な人を知ろう', 'share.text': 'Wish & Tell での{name}：「{title}」。自分や身近な人を5分で知ろう：{url}', 'share.saved': '画像を保存し、リンク付きのテキストをコピーしました',
   'vault.concrete': '具体的なアイデア', 'vault.concrete.d': 'それぞれ特定の答えから導いています。', 'vault.general': '大まかな方向', 'vault.own': '本人の言葉で', 'vault.own.d': 'いちばん正確なヒント：自分で書いた答え。', 'vault.from': '答え「{a}」から',
+  'setup.how': 'どうやって答えてもらう？', 'setup.how.link': 'リンクで、相手のスマホから', 'setup.how.near': 'ここで、このスマホで', 'setup.signin.need': '答えを受け取るには Google でログインしてください。答える人はアカウント不要です。', 'setup.makelink': 'リンクを作成', 'setup.link.fail': 'リンクを作成できませんでした。通信を確認してもう一度お試しください。', 'setup.qsettings': '質問の設定', 'wait.title': '{name}さんへのリンク', 'wait.d': '好きなメッセージアプリで送ってください。{name}さんが答え終わると、肖像と秘密の封筒がここに自動で表示されます。', 'wait.share': 'リンクを送る', 'wait.msg': '{me}があなたのことをもう少し知りたがっています。{n}問、5分ほどで答えられます：', 'wait.delete': '質問を削除', 'wait.live': '{name}さんの回答を待っています', 'wait.signin': '回答を受け取るには同じ Google アカウントでログインしてください。', 'wait.got': '{name}さんから回答が届きました！封筒の準備ができています。', 'home.waiting': '回答待ち', 'home.self': 'または自分を知る', 'ask.loading': '質問を開いています…', 'ask.fail': '質問を開けませんでした。通信を確認してもう一度お試しください。', 'ask.closed': 'この質問はすでに締め切られたか削除されています。', 'ask.title': '{me}からの質問', 'ask.d': '{me}があなたのことをもう少し知りたがっています。全{n}問：選択肢を1つでも複数でも選べて、自由に書くこともできます。正解はありません。', 'ask.name': 'あなたの名前', 'ask.start': 'はじめる', 'ask.private': '回答を見られるのは{me}だけです。最後にあなたの肖像が届きます。', 'ask.sent': '{me}に回答を送りました', 'ask.sending': '回答を送信中…', 'ask.retry': 'もう一度送る', 'ask.tell': '{me}に知らせる', 'ask.tell.msg': 'Wish & Tell であなたの質問に答えたよ！', 'ask.try.t': '次はあなたの番', 'ask.try.d': '大切な人に質問を送って、新しい一面を見つけよう。', 'ask.try': '誰かを知る', 'set.decks.open': 'デッキを開く',
 };

@@ -431,3 +431,12 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 :root[data-theme=dark] .word .mark .bow path,:root[data-theme=dark] .word .mark .bow circle{fill:#FBF3E6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .word .mark .bow path,:root:not([data-theme=light]) .word .mark .bow circle{fill:#FBF3E6}}
 .vault-sec{font:600 var(--t-l)/1.2 var(--display);margin:var(--s4) 4px 0;color:var(--fg-on-bg,var(--fg))}
+.self-link{justify-self:center;gap:8px;margin-top:2px}
+.self-link svg{width:18px;height:18px}
+.wait-card{justify-items:center;text-align:center}
+.wait-card .fig{width:120px;height:120px}
+.wait-card .fig svg{width:100%;height:100%}
+.wait-card .btn.w,.wait-card .stack{width:100%}
+.qr{width:160px;background:#fff;border-radius:12px;padding:6px}
+.qr:empty{display:none}
+.qr svg{display:block;width:100%;height:auto}

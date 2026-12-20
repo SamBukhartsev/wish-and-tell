@@ -6,6 +6,7 @@ import { DECKS } from '../data/bank.js';
 import { RELS, LENGTHS } from '../engine.js';
 import { newGame, hashPin } from '../game.js';
 import { go } from '../nav.js';
+import { syncAvailable, syncState, signIn, createSurvey } from '../sync.js';
 
 const GUESS_DECKS = ['mix', 'base', 'light', 'taste', 'whatif', 'memory', 'couple'];
 
@@ -13,7 +14,7 @@ export default function setup(mode, query = '') {
   const params = new URLSearchParams(query || '');
   const st = store.settings();
   const me = st.me || {};
-  const s = { deck: params.get('deck') || 'mix', length: mode === 'challenge' || mode === 'guess' ? 10 : 15, rel: '', g: '', g2: '' };
+  const s = { how: mode === 'interview' && syncAvailable() ? 'link' : 'near', deck: params.get('deck') || 'mix', length: mode === 'challenge' || mode === 'guess' ? 10 : 15, rel: '', g: '', g2: '' };
 
   const name = input({ maxlength: 40, placeholder: mode === 'self' || mode === 'challenge' ? (me.name ? '' : t('setup.name.ph')) : '' });
   if ((mode === 'self' || mode === 'challenge') && me.name) { name.value = me.name; s.g = me.g || ''; }
@@ -24,6 +25,7 @@ export default function setup(mode, query = '') {
   const bud = input({ maxlength: 40, placeholder: t('setup.budget.ph') });
   const skills = input({ maxlength: 80, placeholder: t('setup.skills.ph') });
   const pin = input({ type: 'password', inputmode: 'numeric', maxlength: 8, class: 'pin', autocomplete: 'new-password' });
+  const myName = input({ maxlength: 40, value: me.name || syncState().user?.name?.split(' ')[0] || '' });
   const err = h('p.err-t', { hidden: true, role: 'alert' });
 
   const genderChips = (key) => chips([['m', t('g.m')], ['f', t('g.f')], ['', t('g.n')]], s[key], (v) => { s[key] = v; });
@@ -50,10 +52,11 @@ export default function setup(mode, query = '') {
     let players, host = null;
     if (mode === 'interview') {
       if (!n1) return fail(t('setup.err.name'), name);
-      if (pin.value.trim().length < 4 || /\D/.test(pin.value.trim())) return fail(t('setup.err.pin'), pin);
       players = [{ id: 'a', name: n1, rel: s.rel, g: s.g, age: age.value.trim(), city: city.value.trim() }];
-      const salt = uid(8);
-      host = { occasion: occ.value.trim(), budget: bud.value.trim(), skills: skills.value.trim(), salt, pin: await hashPin(pin.value.trim(), salt) };
+      host = { occasion: occ.value.trim(), budget: bud.value.trim(), skills: skills.value.trim() };
+      if (s.how === 'link') return startLink(players, host);
+      if (pin.value.trim().length < 4 || /\D/.test(pin.value.trim())) return fail(t('setup.err.pin'), pin);
+      host.salt = uid(8); host.pin = await hashPin(pin.value.trim(), host.salt);
     } else if (mode === 'self') {
       players = [{ id: 'a', name: n1 || t('setup.me'), g: s.g, rel: 'self' }];
       if (n1) store.set('me', { name: n1, g: s.g });
@@ -71,17 +74,43 @@ export default function setup(mode, query = '') {
     go(`#/play/${g.id}`);
   }
 
+  // Questions by link: the person answers on their own phone, the reply comes back to the signed-in asker.
+  let goBtn;
+  async function startLink(players, host) {
+    const me1 = myName.value.trim();
+    if (!me1) return fail(t('setup.err.yourname'), myName);
+    store.set('me', { ...(store.settings().me || {}), name: me1 });
+    goBtn.disabled = true;
+    try {
+      if (!syncState().user) await signIn();
+      if (!syncState().user) { goBtn.disabled = false; return fail(t('setup.signin.need')); }
+      const g = newGame({ mode: 'interview', players, host, deck: s.deck, length: s.length });
+      const sid = await createSurvey({ from: me1, name: players[0].name, g: players[0].g, lang: g.lang, qs: g.qs });
+      g.remote = { role: 'host', sid, status: 'waiting', from: me1 };
+      store.saveGame(g);
+      go(`#/wait/${g.id}`);
+    } catch (e) { fail(t('setup.link.fail')); goBtn.disabled = false; }
+  }
+  const pinField = field(t('setup.pin'), pin, t('setup.pin.hint'));
+  const meField = field(t('setup.name.you'), myName);
+  const signNote = h('p.sub.small', t('setup.signin.need'));
+  const paintHow = () => {
+    const link = s.how === 'link';
+    pinField.hidden = link; meField.hidden = !link; signNote.hidden = !link || !!syncState().user;
+    if (goBtn) goBtn.lastChild.textContent = link ? t('setup.makelink') : t('setup.start');
+  };
+  const howChips = chips([['link', t('setup.how.link')], ['near', t('setup.how.near')]], s.how, (v) => { s.how = v; paintHow(); });
   const form = h('div.form');
   if (mode === 'interview') {
     form.append(
-      h('p.sub', t('setup.interview.note')),
+      syncAvailable() ? field(t('setup.how'), howChips) : null,
       field(t('setup.name.player'), name),
       field(t('setup.rel'), relChips),
       field(t('setup.gender'), genderChips('g'), t('setup.gender.hint')),
-      h('div.two', field(t('setup.age'), age), field(t('setup.city'), city)),
-      h('details.more', { open: true }, h('summary', t('setup.forideas')), h('div', field(t('setup.occasion'), occ), field(t('setup.budget'), bud), field(t('setup.skills'), skills))),
-      field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips),
-      field(t('setup.pin'), pin, t('setup.pin.hint')),
+      meField, signNote,
+      pinField,
+      h('details.more', h('summary', t('setup.forideas')), h('div', h('div.two', field(t('setup.age'), age), field(t('setup.city'), city)), field(t('setup.occasion'), occ), field(t('setup.budget'), bud), field(t('setup.skills'), skills))),
+      h('details.more', h('summary', t('setup.qsettings')), h('div', field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips))),
     );
   } else if (mode === 'self') {
     form.append(h('p.sub', t('setup.self.note')), field(t('setup.name.you'), name), field(t('setup.gender'), genderChips('g'), t('setup.gender.hint')), field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips));
@@ -94,8 +123,10 @@ export default function setup(mode, query = '') {
     form.append(h('p.sub', t('setup.challenge.note')), field(t('setup.name.you'), name), field(t('setup.gender'), genderChips('g'), t('setup.gender.hint')), field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips));
   }
   form.append(err);
+  goBtn = btn(t('setup.start'), start, 'lamp');
+  if (mode === 'interview') paintHow();
   return {
-    node: h('div.screen', topbar(t('mode.' + mode)), h('div.paper', form), h('div.bar', h('div', btn(t('setup.start'), start, 'lamp')))),
+    node: h('div.screen', topbar(t('mode.' + mode)), h('div.paper', form), h('div.bar', h('div', goBtn))),
     title: t('mode.' + mode),
   };
 }

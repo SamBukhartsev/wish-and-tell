@@ -259,3 +259,19 @@ export function guessScore(game) {
 }
 export function seedFor(game, pid) { return hashStr(game.id + ':' + pid); }
 export const DECK_LIST = DECKS;
+
+// Questions and answers that arrive from someone else's device: keep only the known shape.
+export function safeQs(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 40).map((q) => {
+    const c = customQuestion({ ...q, deck: DECKS.some((d) => d.id === q?.deck) ? q.deck : null }, q?.src === 'bank' ? 'bank' : 'ai');
+    if (q?.src === 'bank' && QBY[q.id]) c.id = q.id;
+    return c;
+  }).filter((q) => q.text && q.opts.length >= 2);
+}
+export function safeAns(list, n) {
+  return (Array.isArray(list) ? list : []).slice(0, n).map((a) => {
+    if (!a || typeof a !== 'object') return null;
+    if (a.skip) return { skip: true };
+    return { sel: (Array.isArray(a.sel) ? a.sel : []).filter((k) => Number.isInteger(k) && k >= 0 && k < 5).slice(0, 5), own: (Array.isArray(a.own) ? a.own : []).map((x) => clean(x, 200)).filter(Boolean).slice(0, 3), star: !!a.star };
+  });
+}

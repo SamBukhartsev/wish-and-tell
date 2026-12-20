@@ -9,6 +9,8 @@ import { aiReady } from '../ai/index.js';
 import { makeLink, packQs, shareLink, qrSvg, storyCard, shareStory, printNode, appUrl } from '../share.js';
 import { go, rerender } from '../nav.js';
 import { BRAND } from '../brand.js';
+import { sendReply } from '../sync.js';
+import { shareLink as shareMsg } from '../share.js';
 
 let purify = null;
 export async function safeSvg(svg) {
@@ -85,16 +87,35 @@ export default async function results(id) {
     g.res.avatar[pid] = { ...cur, traits: fresh.traits, reroll: n, showAi: false }; store.saveGame(g); refresh();
   }
 
+  // Sent back to the asker as soon as the results open; retried by hand if the network failed.
+  let sending = false, sendErr = false;
+  async function pushReply() {
+    if (sending || !game.remote || game.remote.sent) return;
+    sending = true; sendErr = false; paint();
+    try {
+      await sendReply(game.remote.sid, { name: game.players[0].name, qs: game.qs, ans: game.ans });
+      const g = store.game(game.id); g.remote = { ...g.remote, sent: Date.now() }; store.saveGame(g); game = g;
+    } catch { sendErr = true; }
+    sending = false; paint();
+  }
+  function remoteBanner() {
+    const r = game.remote; if (r?.role !== 'player') return null;
+    if (r.sent) return h('div.stack', statusBox('ok', t('ask.sent', { me: r.to })), btn(t('ask.tell', { me: r.to }), () => shareMsg({ url: appUrl(), text: t('ask.tell.msg') }), 'soft w', 'share'));
+    if (sendErr) return h('div.stack', statusBox('bad', t('ask.fail')), btn(t('ask.retry'), pushReply, 'lamp w'));
+    return statusBox('', t('ask.sending'));
+  }
   function self() {
     const p = game.players[0], P = game.res.portrait || {};
     const sec = (title, list) => (list?.length ? h('div.kv', h('h3', title), h('ul.list', list.map((x) => h('li', x)))) : null);
     return [
+      remoteBanner(),
       portraitCard(game, p.id, { reveal: first, tools: pictureTools(game, p.id, refresh, reroll) }), aiStatus(),
-      h('div.row', btn(t('res.more5'), async (e) => { e.currentTarget.disabled = true; await addMore(game, 5); go(`#/play/${game.id}`); }, 'ghost', 'plus'), btn(t('res.pdf'), () => printGame(game, p.id, selfPrint(P)), 'ghost', 'print')),
+      h('div.row', game.remote?.role === 'player' ? null : btn(t('res.more5'), async (e) => { e.currentTarget.disabled = true; await addMore(game, 5); go(`#/play/${game.id}`); }, 'ghost', 'plus'), btn(t('res.pdf'), () => printGame(game, p.id, selfPrint(P)), 'ghost', 'print')),
       h('section.paper.stack', P.summary && P.summary.trim() !== (game.res.avatar?.[p.id]?.about || '').trim() ? h('p', { style: { fontSize: '18px' } }, P.summary) : null,
         sec(t('self.fills'), P.fills), sec(t('self.values'), P.values), sec(t('self.wants'), P.wants), sec(t('self.strengths'), P.strengths),
         sec(t('self.reflect'), P.reflect), P.step ? h('div.kv', h('h3', t('self.step')), h('p', P.step)) : null),
-      h('section.paper.stack', h('h3', { style: { fontSize: '21px' } }, t('wish.title')), h('p.sub', t('wish.text')), btn(t('wish.make'), () => wishBuilder(game), 'lamp', 'link')),
+      game.remote?.role === 'player' ? h('section.paper.stack', h('h3', { style: { fontSize: '21px' } }, t('ask.try.t')), h('p.sub', t('ask.try.d')), btn(t('ask.try'), () => go('#/new/interview'), 'lamp', 'arrowNext'))
+        : h('section.paper.stack', h('h3', { style: { fontSize: '21px' } }, t('wish.title')), h('p.sub', t('wish.text')), btn(t('wish.make'), () => wishBuilder(game), 'lamp', 'link')),
     ];
   }
   const selfPrint = (P) => h('div', P.summary ? h('p', P.summary) : null, ...[['self.fills', P.fills], ['self.values', P.values], ['self.wants', P.wants], ['self.reflect', P.reflect]].filter(([, l]) => l?.length).map(([k, l]) => h('div.pp', h('h2', t(k)), h('div', l.join(' · ')))));
@@ -156,11 +177,12 @@ export default async function results(id) {
   async function paint() {
     const parts = { interview, self, guess, challenge, reply }[game.mode];
     const body = parts ? await parts() : [];
-    const title = { interview: game.players[0].name, self: t('mode.self'), guess: t('mode.guess'), challenge: t('mode.challenge'), reply: t('mode.reply') }[game.mode];
+    const title = { interview: game.players[0].name, self: game.remote ? game.players[0].name : t('mode.self'), guess: t('mode.guess'), challenge: t('mode.challenge'), reply: t('mode.reply') }[game.mode];
     root.replaceChildren(topbar(title, { back: '#/' }), ...body.flat().filter(Boolean), h('a.btn.link', { href: '#/', style: { justifySelf: 'center' } }, t('home')));
     first = false;
   }
   await paint();
+  if (game.remote?.role === 'player' && !game.remote.sent) pushReply();
   const job = aiResults(game, refresh);
   if (job) paint();
   return { node: root, title: game.players[0]?.name || '' };

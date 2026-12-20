@@ -15,6 +15,8 @@ import vault from './screens/vault.js';
 import decks from './screens/decks.js';
 import settings from './screens/settings.js';
 import { openChallenge, openResult, openWish } from './screens/incoming.js';
+import { waitScreen, askScreen } from './screens/remote.js';
+import { onReply } from './sync.js';
 
 const app = document.getElementById('app');
 const routes = [
@@ -28,6 +30,8 @@ const routes = [
   [/^#\/c\/([\w-]+)$/, openChallenge],
   [/^#\/r\/([\w-]+)$/, openResult],
   [/^#\/w\/([\w-]+)$/, openWish],
+  [/^#\/wait\/(\w+)$/, waitScreen],
+  [/^#\/s\/(\w+)$/, askScreen],
 ];
 let cleanup = null, seq = 0;
 export async function render() {
@@ -82,6 +86,7 @@ async function boot() {
   window.addEventListener('hashchange', render);
   await render();
   initSync();
+  onReply((g) => toast(t('wait.got', { name: g.players[0]?.name || '' }), 5000));
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 boot();

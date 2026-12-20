@@ -46,12 +46,13 @@ export function gameThumb(g) {
 function gameLine(g) {
   const names = g.mode === 'guess' ? g.players.map((p) => p.name).join(' & ') : g.mode === 'reply' ? t('home.reply.of', { name: g.players[0]?.name || '' }) : (g.players?.[0]?.name || t('home.noname'));
   let sub = t('mode.' + g.mode) + ' · ' + fmtDate(g.createdAt || g.updatedAt, lang());
-  if (!g.done) sub += ' · ' + t('home.progress', { a: Math.min(answeredCount(g), g.qs.length), b: g.qs.length });
+  if (!g.done && g.remote?.role === 'host') sub += ' · ' + t('home.waiting');
+  else if (!g.done) sub += ' · ' + t('home.progress', { a: Math.min(answeredCount(g), g.qs.length), b: g.qs.length });
   else if (g.mode === 'guess') { const s = guessScore(g); sub += ' · ' + g.players.map((p) => `${s[p.id].right}/${s[p.id].total}`).join(' · '); }
   else if (g.res?.avatar?.[g.players?.[0]?.id]?.title) sub += ' · ' + g.res.avatar[g.players[0].id].title;
   return { names, sub };
 }
-export const openGame = (g) => go(g.done ? `#/result/${g.id}` : `#/play/${g.id}`);
+export const openGame = (g) => go(g.done ? `#/result/${g.id}` : g.remote?.role === 'host' ? `#/wait/${g.id}` : `#/play/${g.id}`);
 
 export function pickGuessKind() {
   sheet((close) => h('div.stack', h('h2', t('guess.kind.title')), h('p.sub', t('guess.kind.text')),
@@ -61,24 +62,25 @@ export function pickGuessKind() {
 
 export default function home() {
   const games = store.games();
+  // Two clear ways in. Knowing yourself stays one quiet link below them.
   const modes = h('div.modes',
     mode('interview', () => go('#/new/interview')),
     mode('guess', pickGuessKind),
-    mode('self', () => go('#/new/self')));
+    h('button.btn.link.self-link', { type: 'button', onclick: () => go('#/new/self') }, icon('mirror'), t('home.self')));
   const list = h('div.games', games.slice(0, 30).map((g) => {
     const { names, sub } = gameLine(g);
     return h('div', { style: { position: 'relative' } },
       h('button.gm', { type: 'button', onclick: () => openGame(g), style: { paddingInlineEnd: '56px' } }, gameThumb(g), h('b', names), h('small', sub)),
       moreBtn(g, names));
   }));
-  const active = games.find((g) => !g.done && answeredCount(g) > 0 && g.mode !== 'reply');
+  const active = games.find((g) => !g.done && answeredCount(g) > 0 && g.mode !== 'reply' && !g.remote);
   return {
     node: h('div.screen',
-      h('header.top', iconBtn('gear', t('settings.title'), () => go('#/settings')), langPill(changeLang), h('span.grow'), iconBtn('cards', t('decks.title'), () => go('#/decks')), accountBtn()),
+      h('header.top', iconBtn('gear', t('settings.title'), () => go('#/settings')), langPill(changeLang), h('span.grow'), accountBtn()),
       hero(),
       active ? h('button.note-card', { type: 'button', onclick: () => openGame(active) }, icon('arrowNext', 'flip'), h('div', h('b', t('home.continue', { name: gameLine(active).names })), h('span', t('home.progress', { a: answeredCount(active), b: active.qs.length })))) : null,
       modes,
-      aiReady() ? null : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai') }, icon('spark'), h('div', h('b', t('home.ai.title')), h('span', t('home.ai.text')))),
+      aiReady() || !games.some((g) => g.done) ? null : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai') }, icon('spark'), h('div', h('b', t('home.ai.title')), h('span', t('home.ai.text')))),
       games.length ? h('div.section-h', h('span', t('home.games'))) : null,
       games.length ? list : null,
       h('p.sub.center.small', { style: { marginTop: '8px' } }, t('home.privacy')),

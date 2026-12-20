@@ -134,8 +134,11 @@ export default function settings(section) {
       h('div.row', h('a.btn.ghost', { href: BRAND.repo, target: '_blank', rel: 'noopener' }, 'GitHub'), h('a.btn.ghost', { href: BRAND.repo + '/blob/main/LICENSE', target: '_blank', rel: 'noopener' }, 'MIT')),
       h('p.sub.small', `${BRAND.name} ${BRAND.version}`));
   }
+  function decksBox() {
+    return h('section.paper.set-group', h('h2', t('decks.title')), h('p.sub', t('decks.text')), btn(t('set.decks.open'), () => go('#/decks'), 'ghost', 'cards'));
+  }
   function paint() {
-    root.replaceChildren(topbar(t('settings.title')), langBox(), aiBox(), accountBox(), themeBox(), dataBox(), aboutBox());
+    root.replaceChildren(topbar(t('settings.title')), langBox(), aiBox(), accountBox(), decksBox(), themeBox(), dataBox(), aboutBox());
   }
   paint();
   if (section === 'ai') setTimeout(() => document.getElementById('ai')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);

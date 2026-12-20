@@ -1,13 +1,31 @@
 rules_version = '2';
 
-// Wish & Tell: each signed-in person can read and write only their own
-// games, decks and settings (users/{uid}/games, users/{uid}/decks, users/{uid}/meta).
-// If your Firebase project already serves another app, add just the
-// "match /users/{uid}/{document=**}" block next to that app's rules.
+// Wish & Tell
+// users/{uid}/...      each signed-in person reads and writes only their own games, decks and settings.
+// surveys/{sid}        questions sent by link: anyone with the link can read them (questions and names only),
+//                      only the signed-in asker can create, change or delete them.
+// surveys/{sid}/replies  anyone with the link can add an answer while the questions are open;
+//                      only the asker can read or delete answers.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /surveys/{sid} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.q is string && request.resource.data.q.size() < 200000;
+      allow update, delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      match /replies/{rid} {
+        allow create: if get(/databases/$(database)/documents/surveys/$(sid)).data.status == 'open'
+          && request.resource.data.keys().hasOnly(['d', 'at'])
+          && request.resource.data.d is string && request.resource.data.d.size() < 300000;
+        allow read, delete: if request.auth != null
+          && get(/databases/$(database)/documents/surveys/$(sid)).data.owner == request.auth.uid;
+      }
     }
   }
 }

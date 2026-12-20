@@ -1,7 +1,8 @@
 // Optional Google sign-in and sync through Firebase. Turned on only when config.js has a
 // Firebase config; otherwise the app works fully offline in this browser.
 import { store } from './store.js';
-import { debounce } from './util.js';
+import { debounce, clean as cleanStr } from './util.js';
+import { safeQs, safeAns } from './engine.js';
 
 const V = '13.5.1';
 let fb = null, user = null, status = 'off', lastError = '';
@@ -57,7 +58,7 @@ export async function signOut() {
 }
 
 const clean = (x) => JSON.parse(JSON.stringify(x));
-function stop() { unsubs.splice(0).forEach((u) => u()); stopChange?.(); stopChange = null; set('off'); }
+function stop() { unsubs.splice(0).forEach((u) => u()); watching.forEach((u) => u()); watching.clear(); stopChange?.(); stopChange = null; set('off'); }
 function start(uid) {
   stop();
   localStorage.setItem('wt:signed', '1');
@@ -75,6 +76,7 @@ function start(uid) {
       const remote = snap.docs.map((d) => d.data());
       store.applyRemote(kind, remote);
       if (first[kind]) { pushAll(kind, remote); first[kind] = false; }
+      if (kind === 'game') watchSurveys();
       set('on');
     }, (e) => set('error', e)));
   }
@@ -89,4 +91,67 @@ function start(uid) {
   }, 800);
   const write = (kind, item) => { queue.set(kind + ':' + (item.id || 's'), { kind, item }); flush(); };
   stopChange = store.onChange((kind, item) => write(kind, item));
+}
+
+// ——— Questions by link ———
+// The asker (signed in) saves the questions to surveys/{id}. The person who answers needs no
+// account: they read the questions and add one reply. Only the asker can read replies.
+// Once the reply is in the asker's games, the survey and the reply are deleted.
+export const myUid = () => user?.uid || null;
+export async function createSurvey({ from, name, g, lang, qs }) {
+  if (!user) throw new Error('auth');
+  const { fs, db } = fb;
+  const ref = fs.doc(fs.collection(db, 'surveys'));
+  await fs.setDoc(ref, { owner: user.uid, status: 'open', from, name, g: g || '', lang, q: JSON.stringify(qs), at: Date.now() });
+  return ref.id;
+}
+export async function fetchSurvey(sid) {
+  await load();
+  const d = await fb.fs.getDoc(fb.fs.doc(fb.db, 'surveys', sid));
+  if (!d.exists()) return null;
+  const x = d.data();
+  let qs = []; try { qs = safeQs(JSON.parse(x.q || '[]')); } catch { /* broken */ }
+  return { status: x.status, from: cleanStr(x.from, 40), name: cleanStr(x.name, 40), g: ['m', 'f'].includes(x.g) ? x.g : '', lang: cleanStr(x.lang, 5), qs };
+}
+export async function sendReply(sid, data) {
+  await load();
+  await fb.fs.addDoc(fb.fs.collection(fb.db, 'surveys', sid, 'replies'), { d: JSON.stringify(data), at: Date.now() });
+}
+export async function closeSurvey(sid) {
+  if (!user) return;
+  const { fs, db } = fb;
+  try {
+    const snap = await fs.getDocs(fs.collection(db, 'surveys', sid, 'replies'));
+    await Promise.all(snap.docs.map((d) => fs.deleteDoc(d.ref)));
+    await fs.deleteDoc(fs.doc(db, 'surveys', sid));
+  } catch { /* already gone */ }
+}
+const watching = new Map();
+const replyListeners = new Set();
+export const onReply = (f) => { replyListeners.add(f); return () => replyListeners.delete(f); };
+// Listen for replies to every survey this person is waiting on.
+export function watchSurveys() {
+  if (!user || !fb) return;
+  const { fs, db } = fb;
+  for (const g of store.allGames()) {
+    const sid = g.remote?.role === 'host' && !g.done ? g.remote.sid : null;
+    if (!sid || watching.has(sid)) continue;
+    const un = fs.onSnapshot(fs.collection(db, 'surveys', sid, 'replies'), (snap) => {
+      const doc = snap.docs[0];
+      if (!doc) return;
+      let data; try { data = JSON.parse(doc.data().d); } catch { return; }
+      const game = store.game(g.id);
+      if (!game || game.done) return;
+      const qs = safeQs(data.qs);
+      if (qs.length) game.qs = qs;
+      game.ans = safeAns(data.ans, game.qs.length);
+      game.length = game.qs.length; game.pos = game.qs.length; game.done = true;
+      game.remote = { ...game.remote, status: 'answered', at: Date.now() };
+      store.saveGame(game);
+      replyListeners.forEach((f) => f(game));
+      watching.get(sid)?.(); watching.delete(sid);
+      closeSurvey(sid);
+    }, () => { watching.delete(sid); });
+    watching.set(sid, un);
+  }
 }
