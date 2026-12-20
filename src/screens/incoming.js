@@ -3,7 +3,7 @@ import { h, put, svgEl, clean, uid } from '../util.js';
 import { t, ensureLang, tagLabel, togetherFor, lang, hasLang } from '../i18n.js';
 import { adoptLang } from '../lang.js';
 import { store } from '../store.js';
-import { topbar, btn, statusBox, errorBox, icon } from '../ui.js';
+import { topbar, btn, statusBox, errorBox, icon, toast } from '../ui.js';
 import { safeUrl } from '../wishlist.js';
 import { readLink, unpackQs } from '../share.js';
 import { bankQuestion, offlineGifts, top, guessCurrency } from '../engine.js';
@@ -89,13 +89,22 @@ export async function openWish(payload) {
     ideasHead,
     ideas,
     aiReady() ? (() => {
+      // Progress and errors show right here, under the button that started them.
+      const box = h('div.stack.ai-box');
+      const note = h('div');
       const run = async (b) => {
-        b.disabled = true; ideas.querySelector('.err-box')?.remove();
-        const wait = statusBox('', t('vault.ai.working')); ideas.prepend(wait);
-        try { const g = await aiGifts(fake, lang(), guessCurrency(fake), 'a'); showIdeas(g); b.remove(); }
-        catch (err) { wait.remove(); ideas.prepend(errorBox(err, () => run(b))); b.disabled = false; }
+        b.disabled = true;
+        note.replaceChildren(statusBox('', t('wish.ai.wait'), h('span.dots', { style: { marginInlineStart: '8px' } }, h('i'), h('i'), h('i'))));
+        try {
+          const g = await aiGifts(fake, lang(), guessCurrency(fake), 'a');
+          showIdeas(g); box.remove();
+          ideas.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          toast(t('wish.ai.done'));
+        } catch (err) { note.replaceChildren(errorBox(err, () => run(b))); b.disabled = false; }
       };
-      return btn(t('vault.ai.make'), (e) => run(e.currentTarget), 'lamp', 'spark');
+      const b = btn(t('vault.ai.make'), (e) => run(e.currentTarget), 'lamp', 'spark');
+      box.append(b, note);
+      return box;
     })() : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai?back=' + encodeURIComponent(location.hash)) }, icon('spark'), h('div', h('b', t('vault.noai')), h('span', t('vault.noai.d')))),
     together.length ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('vault.together')), h('ul.list', together.map((s) => h('li', s)))) : null,
     h('a.btn.ghost', { href: '#/' }, t('wish.try', { app: BRAND.name })));

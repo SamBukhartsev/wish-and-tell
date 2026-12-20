@@ -29,10 +29,10 @@ export function parseJSON(text) {
 }
 
 // One JSON task with a single, polite retry on short rate limits.
-async function task(prompt, { signal, maxTokens, temperature, interactive = true, onWait, tier = 'smart' } = {}) {
+async function task(prompt, { signal, maxTokens, temperature, interactive = true, onWait, tier = 'smart', timeout } = {}) {
   const cfg = loadAI();
   if (!aiReady(cfg)) throw new AIError('none', 'AI is not connected');
-  const run = () => chat(cfg, { ...prompt, json: true, maxTokens, temperature, signal, tier });
+  const run = () => chat(cfg, { ...prompt, json: true, maxTokens, temperature, signal, tier, ...(timeout ? { timeout } : {}) });
   try { return parseJSON(await run()); }
   catch (e) {
     if (e.code === 'quota' && interactive && e.retryAfter && e.retryAfter <= 25) {
@@ -52,7 +52,8 @@ export async function aiFollowups(game, n, lang, opts) {
   return (r.questions || []).filter(OK_Q).slice(0, n).map((q) => customQuestion(q, 'ai')).filter((q) => q.opts.length >= 3);
 }
 export async function aiGifts(game, lang, currency, pid, opts) {
-  const r = await task(PR.gifts(game, lang, currency, pid), { ...opts, maxTokens: 7000, temperature: 0.8 });
+  // The chosen model gets 75 s; if it's slower than that, the quick model finishes the job.
+  const r = await task(PR.gifts(game, lang, currency, pid), { ...opts, maxTokens: 5000, temperature: 0.8, timeout: 75000 });
   if (!Array.isArray(r.themes) && !Array.isArray(r.concrete)) throw new AIError('parse', 'no themes');
   const num = (v) => (typeof v === 'number' ? v : parseFloat(String(v).replace(/[^\d.,]/g, '').replace(',', '.')));
   return {

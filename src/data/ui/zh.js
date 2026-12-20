@@ -114,4 +114,5 @@ export default {
   'ai.err.details': '查看详情', 'ai.err.retry': '重试', 'ai.err.settings': 'AI 设置', 'ai.err.bug': '应用出了点问题，请重试。', 'ai.backto': '回到点子',
   'ai.err.busy': 'AI 模型现在负载过高。请一分钟后再试，或在 AI 设置中换一个模型。',
   'wl.title.self': '我的心愿单', 'wl.title.host': '我的礼物清单', 'wl.d.self': '根据你的回答整理。可以改名、删掉、加上自己的、附上备注或链接，然后发给亲近的人。', 'wl.d.host': '点下方任意点子旁的 +，就能收进这里。编辑、添加自己的，再保存或分享出去一起商量。', 'wl.empty.self': '清单还是空的。加上会让你开心的东西吧。', 'wl.empty.host': '这里还没有内容。点点子旁的 + 或自己添加。', 'wl.item': '心愿', 'wl.details': '备注和链接', 'wl.note.self': '颜色、尺码、型号、在哪买…', 'wl.note.host': '为什么合适、要确认什么、谁一起出钱…', 'wl.link': '商品链接（可选）', 'wl.price': '价格', 'wl.up': '上移', 'wl.down': '下移', 'wl.add': '添加', 'wl.add.ph': '添加自己的…', 'wl.send': '发给亲近的人', 'wl.share': '分享清单', 'wl.copy': '复制为文字', 'wl.addthis': '加入我的清单',
+  'ai.p.puter': '最简单的方式：无需密钥。登录一次 Puter，AI 就能直接用。新账号有免费的初始额度；请求经由 Puter 发送。', 'ai.steps.puter': '点下方的“登录 Puter”|在弹出的窗口中登录或免费注册|回到这里，AI 就已连接', 'ai.puter.connect': '登录 Puter', 'ai.puter.cancel': '已取消登录。准备好后再试一次。', 'ai.nokey': '无需密钥', 'ai.err.auth': '需要重新登录 AI 服务。请打开 AI 设置。', 'wish.ai.wait': '正在挑选点子…通常需要 20–60 秒', 'wish.ai.done': '点子准备好了',
 };

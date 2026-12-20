@@ -3,14 +3,14 @@ import { t, lang } from '../i18n.js';
 import { changeLang } from '../lang.js';
 import { store } from '../store.js';
 import { topbar, icon, btn, chips, statusBox, errorText, toast, confirmSheet, langPill } from '../ui.js';
-import { PROVIDERS, loadAI, saveAI, aiReady, modelOf, pickTiers, openrouterStart } from '../ai/providers.js';
+import { PROVIDERS, loadAI, saveAI, aiReady, modelOf, pickTiers, openrouterStart, puterSignIn, loadPuter } from '../ai/providers.js';
 import { aiCheck, aiPing } from '../ai/index.js';
 import { syncAvailable, syncState, signIn, signOut, onSync } from '../sync.js';
 import { download } from '../share.js';
 import { go, rerender } from '../nav.js';
 import { BRAND } from '../brand.js';
 
-const ORDER = ['gemini', 'openrouter', 'openai', 'anthropic', 'groq', 'mistral', 'deepseek', 'xai', 'custom'];
+const ORDER = ['puter', 'gemini', 'openrouter', 'openai', 'anthropic', 'groq', 'mistral', 'deepseek', 'xai', 'custom'];
 
 export default function settings(section, query = '') {
   // Came here from a result to connect AI: offer the way straight back.
@@ -38,8 +38,9 @@ export default function settings(section, query = '') {
     const ready = aiReady(cfg) && cfg.provider === chosen;
     const sec = h('section.paper.set-group#ai');
     const P = PROVIDERS[chosen];
+    if (chosen === 'puter') loadPuter().catch(() => {}); // ready before the tap, so the sign-in window isn't blocked
     const list = h('div.prov', ORDER.map((k) => h('button.pv', { type: 'button', 'aria-pressed': String(k === chosen), onclick: () => { chosen = k; models = []; testState = null; paint(); } },
-      h('b', k === 'custom' ? t('ai.custom') : PROVIDERS[k].name), PROVIDERS[k].free ? h('span.badge', t('ai.free')) : null)));
+      h('b', k === 'custom' ? t('ai.custom') : PROVIDERS[k].name), PROVIDERS[k].nokey ? h('span.badge', t('ai.nokey')) : PROVIDERS[k].free ? h('span.badge', t('ai.free')) : null)));
 
     const key = h('input.inp', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: P.keyHint || t('ai.key.ph'), value: cfg.keys?.[chosen] || '', 'aria-label': t('ai.key') });
     const showKey = h('button.tool', { type: 'button', onclick: () => { key.type = key.type === 'password' ? 'text' : 'password'; } }, icon('eye'), t('ai.key.show'));
@@ -57,14 +58,23 @@ export default function settings(section, query = '') {
     const collect = () => {
       const c = loadAI();
       c.provider = chosen;
-      c.keys = { ...c.keys, [chosen]: key.value.trim() };
+      if (chosen !== 'puter') c.keys = { ...c.keys, [chosen]: key.value.trim() };
       if (model.value.trim()) c.models = { ...c.models, [chosen]: model.value.trim() };
       if (chosen === 'custom') { c.base = base.value.trim(); c.json = jsonToggle.checked; }
       return c;
     };
     const save = () => { cfg = collect(); saveAI(cfg); };
     async function test(b) {
-      save(); b.disabled = true; testState = { kind: '', text: t('ai.testing') }; paint();
+      if (chosen === 'puter') {
+        // Opens Puter's sign-in window straight from this tap, then reads the models it offers.
+        b.disabled = true; testState = { kind: '', text: t('ai.testing') };
+        try {
+          const ok = await puterSignIn();
+          if (!ok) { testState = { kind: 'bad', text: t('ai.puter.cancel') }; paint(); return; }
+          const c = loadAI(); c.provider = 'puter'; c.keys = { ...c.keys, puter: 'signed-in' }; saveAI(c); cfg = c;
+        } catch (e) { testState = { kind: 'bad', text: errorText(e) + (e?.message ? ` (${String(e.message).slice(0, 140)})` : '') }; paint(); return; }
+      } else save();
+      b.disabled = true; testState = { kind: '', text: t('ai.testing') }; paint();
       try {
         if (chosen === 'custom') {
           const r = await aiPing(lang());
@@ -90,12 +100,12 @@ export default function settings(section, query = '') {
       h('p.prov-about', h('b', chosen === 'custom' ? t('ai.custom') : P.name), ' — ', t('ai.p.' + chosen)),
       steps.children.length ? steps : null,
       chosen === 'openrouter' ? h('div.stack', btn(t('ai.or.connect'), () => { save(); openrouterStart(); }, 'lamp'), h('p.sub.small.center', t('ai.or.or'))) : null,
-      keyLink,
+      chosen === 'puter' ? null : keyLink,
       chosen === 'custom' ? h('label.field', h('span', t('ai.base')), base) : null,
-      h('label.field', h('span', chosen === 'custom' ? t('ai.key.optional') : t('ai.key')), key), h('div', showKey),
-      h('label.field', h('span', t('ai.model')), model, h('small', t('ai.model.hint'))),
+      chosen === 'puter' ? null : h('label.field', h('span', chosen === 'custom' ? t('ai.key.optional') : t('ai.key')), key), chosen === 'puter' ? null : h('div', showKey),
+      chosen === 'puter' && !cfg.keys?.puter ? null : h('label.field', h('span', t('ai.model')), model, h('small', t('ai.model.hint'))),
       chosen === 'custom' ? h('label', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, jsonToggle, t('ai.json')) : null,
-      btn(t('ai.test'), (e) => test(e.currentTarget), 'lamp w'),
+      btn(chosen === 'puter' ? (cfg.keys?.puter ? t('ai.test') : t('ai.puter.connect')) : t('ai.test'), (e) => test(e.currentTarget), 'lamp w'),
       testState ? statusBox(testState.kind, testState.text) : null,
       backTo && testState?.kind === 'ok' ? btn(t('ai.backto'), () => go(backTo), 'lamp w', 'arrowNext') : null,
     );
@@ -103,7 +113,7 @@ export default function settings(section, query = '') {
       ready ? statusBox('ok', t('ai.on', { name: P.name, model: modelOf(cfg) })) : statusBox('', t('ai.off')),
       backTo && ready && testState?.kind !== 'ok' ? btn(t('ai.backto'), () => go(backTo), 'soft w', 'arrowNext') : null,
       list, panel,
-      aiReady(cfg) ? btn(t('ai.disconnect'), () => { const c = loadAI(); c.provider = 'none'; saveAI(c); cfg = c; testState = null; paint(); toast(t('ai.disconnected')); }, 'ghost') : null,
+      aiReady(cfg) ? btn(t('ai.disconnect'), () => { const c = loadAI(); c.provider = 'none'; if (chosen === 'puter') { c.keys = { ...c.keys, puter: '' }; try { window.puter?.auth?.signOut(); } catch { /* not loaded */ } } saveAI(c); cfg = c; testState = null; paint(); toast(t('ai.disconnected')); }, 'ghost') : null,
       h('p.sub.small', t('ai.privacy')));
     return sec;
   }

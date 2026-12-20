@@ -4,6 +4,8 @@ import { sha256, b64urlBytes, sleep } from '../util.js';
 import { BRAND } from '../brand.js';
 
 export const PROVIDERS = {
+  // No key at all: the person signs in to Puter once, and Puter covers their AI use (free starter credit, "user pays").
+  puter: { name: 'Puter', kind: 'puter', free: true, nokey: true, keyUrl: 'https://puter.com' },
   gemini: { name: 'Google Gemini', kind: 'gemini', free: true, keyUrl: 'https://aistudio.google.com/apikey', models: ['gemini-flash-latest', 'gemini-flash-lite-latest'], keyHint: 'AIza…' },
   openrouter: { name: 'OpenRouter', kind: 'openai', base: 'https://openrouter.ai/api/v1', oauth: true, free: true, keyUrl: 'https://openrouter.ai/settings/keys', keyHint: 'sk-or-…' },
   openai: { name: 'OpenAI', kind: 'openai', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
@@ -28,7 +30,7 @@ export function aiReady(cfg = loadAI()) {
   const p = PROVIDERS[cfg.provider];
   if (!p) return false;
   if (p.custom) return !!(cfg.base && cfg.models?.custom);
-  return !!cfg.keys?.[cfg.provider];
+  return !!cfg.keys?.[cfg.provider];  // for Puter this is just a 'signed in' mark
 }
 // Two tiers. "smart" (the person's choice) writes the end results: portrait, ideas, decks.
 // "fast" asks the in-game follow-up questions, which happen often and must be quick and cheap.
@@ -46,6 +48,8 @@ const PREFS = {
   mistral: { smart: [/^mistral-medium-latest$/, /^mistral-large-latest$/], fast: [/^mistral-small-latest$/] },
   xai: { smart: [/^grok-4(?!.*(fast|mini))/, /^grok/], fast: [/fast|mini/] },
   deepseek: { smart: [/deepseek-chat/], fast: [/deepseek-chat/] },
+  // Puter bills the person's own credit, so prefer capable but inexpensive models.
+  puter: { smart: [/(^|\/)gemini-[\d.]+-flash$/, /(^|\/)gpt-5(\.\d+)?-mini$/, /claude.*haiku/], fast: [/flash-lite$/, /(^|\/)gpt-5(\.\d+)?-nano$/, /(^|\/)gemini-[\d.]+-flash$/] },
 };
 const idOf = (m) => (typeof m === 'string' ? m : m.id);
 // Choose the smart and fast models from what this key can actually use.
@@ -121,7 +125,7 @@ export async function chat(cfg, o) {
   catch (e) {
     // The smartest models have the tightest free limits: if one is busy or unavailable, the fast one finishes the job.
     const fast = modelOf(cfg, 'fast');
-    if (tier === 'smart' && fast && fast !== modelOf(cfg, 'smart') && ['quota', 'model', 'server', 'busy', 'timeout', 'empty'].includes(e.code)) return tryTwice(cfg, fast, o, 'fast');
+    if (tier === 'smart' && fast && fast !== modelOf(cfg, 'smart') && ['quota', 'model', 'server', 'busy', 'timeout', 'empty'].includes(e.code)) return tryTwice(cfg, fast, { ...o, timeout: Math.max(o.timeout || 90000, 120000) }, 'fast');
     // A fast model that this key doesn't have: use the chosen one instead.
     if (tier === 'fast' && e.code === 'model' && modelOf(cfg, 'smart') !== modelOf(cfg, 'fast')) return chatWith(cfg, modelOf(cfg, 'smart'), o, 'smart');
     throw e;
@@ -136,6 +140,7 @@ async function chatRaw(cfg, model, { system, user, json = false, maxTokens = 260
   if (!p) throw new AIError('none', 'AI is not connected');
   const key = cfg.keys?.[cfg.provider] || '';
   if (p.kind === 'gemini') return gemini(key, model, { system, user, json, temperature, signal, timeout, tier, maxTokens });
+  if (p.kind === 'puter') return puterChat(model, { system, user, maxTokens, temperature, timeout });
   if (p.kind === 'anthropic') return anthropic(key, model, { system, user, maxTokens, temperature, signal, timeout });
   const base = (p.custom ? cfg.base : p.base).replace(/\/+$/, '');
   return openai(base, key, model, { system, user, json: json && cfg.json !== false, temperature, signal, timeout, extra: cfg.provider === 'openrouter' ? { 'HTTP-Referer': location.origin + location.pathname, 'X-Title': BRAND.name } : {} });
@@ -196,11 +201,59 @@ async function openai(base, key, model, o) {
   throw new AIError('bad', 'request rejected');
 }
 
+// ——— Puter: loaded only when someone chooses it ———
+let puterLoad = null;
+export function loadPuter() {
+  if (window.puter?.ai) return Promise.resolve(window.puter);
+  puterLoad ||= new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = 'https://js.puter.com/v2/'; sc.async = true;
+    sc.onload = () => (window.puter ? res(window.puter) : rej(new AIError('network', 'puter did not load')));
+    sc.onerror = () => { puterLoad = null; rej(new AIError('network', 'puter did not load')); };
+    document.head.append(sc);
+  });
+  return puterLoad;
+}
+// Must run from a tap: opens Puter's sign-in window.
+export async function puterSignIn() {
+  const P = await loadPuter();
+  if (!P.auth.isSignedIn()) await P.auth.signIn();
+  return P.auth.isSignedIn();
+}
+function puterError(e) {
+  const msg = String(e?.error?.message || e?.message || e || 'error');
+  const low = msg.toLowerCase();
+  const code = /insufficient|credit|funds|balance|limit|quota|usage/.test(low) ? 'quota' : /sign|auth|token|login/.test(low) ? 'auth' : /model/.test(low) && /not|unknown|unsupported/.test(low) ? 'model' : /timeout|timed out/.test(low) ? 'timeout' : 'server';
+  return new AIError(code, msg);
+}
+async function puterChat(model, o) {
+  const P = await loadPuter();
+  if (!P.auth.isSignedIn()) throw new AIError('auth', 'Puter: not signed in');
+  const opts = { max_tokens: o.maxTokens, temperature: o.temperature };
+  if (model) opts.model = model;
+  let r;
+  try {
+    r = await Promise.race([P.ai.chat([{ role: 'system', content: o.system }, { role: 'user', content: o.user }], opts), new Promise((_, rej) => setTimeout(() => rej(new AIError('timeout', 'timeout')), o.timeout))]);
+  } catch (e) { throw e instanceof AIError ? e : puterError(e); }
+  if (r?.error) throw puterError(r);
+  const c = r?.message?.content;
+  const text = Array.isArray(c) ? c.map((x) => x?.text || '').join('') : typeof c === 'string' ? c : '';
+  if (!text) throw new AIError('empty', r?.finish_reason || 'empty');
+  return text;
+}
+
 // ——— Model lists ———
 const SKIP = /(embed|tts|audio|realtime|transcri|translat|image|imagen|veo|vision-preview|dall|whisper|moderation|search|robotics|aqa|learnlm|live|native|computer|codex|instruct|guard|rerank|ocr|speech|babbage|davinci)/i;
 export async function listModels(cfg) {
   const p = PROVIDERS[cfg.provider]; const key = cfg.keys?.[cfg.provider];
   if (!p) return [];
+  if (p.kind === 'puter') {
+    const P = await loadPuter();
+    if (!P.auth.isSignedIn()) throw new AIError('auth', 'Puter: not signed in');
+    let list = [];
+    try { list = await P.ai.listModels(); } catch (e) { throw puterError(e); }
+    const ids = (Array.isArray(list) ? list : []).map((m) => (typeof m === 'string' ? m : m?.id || m?.name)).filter((id) => typeof id === 'string' && !SKIP.test(id));
+    return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
+  }
   if (p.kind === 'gemini') {
     const d = await http('https://generativelanguage.googleapis.com/v1beta/models?pageSize=300', { headers: { 'x-goog-api-key': key } }, 20000);
     const ids = (d?.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => m.name.replace(/^models\//, '')).filter((id) => /gemini|gemma/.test(id) && !SKIP.test(id));
