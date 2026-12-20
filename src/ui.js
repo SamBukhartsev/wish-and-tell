@@ -131,3 +131,8 @@ export function pickLanguage(onPick) {
       type: 'button', role: 'option', 'aria-selected': String(l.code === lang()), onclick: async () => { close(); await onPick(l.code); },
     }, h('b', { lang: l.code }, l.name), h('small', { lang: 'en', dir: 'ltr' }, l.en), l.code === lang() ? icon('check') : null)))));
 }
+
+// A coloured block with an emoji badge: used where several kinds of content follow each other.
+export function block(emoji, tone, title, count, ...kids) {
+  return h('section.paper.stack.blk', { 'data-tone': tone }, h('header.blk-h', h('span.blk-ic', { 'aria-hidden': 'true' }, emoji), h('h3', title), count ? h('span.blk-n', String(count)) : null), ...kids);
+}

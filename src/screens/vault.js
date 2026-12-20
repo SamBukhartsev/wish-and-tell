@@ -79,26 +79,43 @@ export default async function vault(id) {
     } }, [...new Set([base, ...CURRENCIES])].map((c) => h('option', { value: c, selected: c === cur }, c)));
     const live = rates[base + '>' + cur];
     const typeLabel = (x) => (x ? t('vault.type.' + x) : '');
+    // Each block has its own emoji and colour, so the page reads at a glance.
     const card = (title, ...kids) => h('section.paper.stack', h('h3', { style: { fontSize: '21px' } }, title), ...kids);
+    const blk = (id, emoji, tone, title, count, ...kids) => h('section.paper.stack.blk', { id: 'b-' + id, 'data-tone': tone },
+      h('header.blk-h', h('span.blk-ic', { 'aria-hidden': 'true' }, emoji), h('h3', title), count ? h('span.blk-n', String(count)) : null), ...kids);
+    // One idea per row: name and price; why and what to check fold away until tapped.
+    const ideaRow = (i, extra = '') => {
+      const more = [i.from ? '💬 ' + i.from : '', i.note || '', extra].filter(Boolean).join(' · ');
+      const row = h('div.idea', plus(i), h('b', i.name), h('span.price', M(i.price)), more ? h('small.clamp', more) : null);
+      if (more) row.addEventListener('click', (e) => { if (!e.target.closest('button')) row.classList.toggle('open'); });
+      return row;
+    };
     const parts = [];
-    parts.push(h('section.paper.stack', h('h2', isReply ? t('vault.title.reply', { name: who.name }) : t('vault.title')), h('p.sub', isReply ? t('vault.reply.d', { name: who.name }) : t('vault.d')),
-      h('label.field', h('span', t('vault.currency')), sel), h('p.sub.small', cur === base ? t('vault.cur.local') : live ? [t('vault.cur.live', { a: base, b: cur, v: live.v.toFixed(live.v < 1 ? 4 : 2), d: live.d }), ' ', h('a', { href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener' }, 'Rates By Exchange Rate API')] : t('vault.cur.approx'))));
+    // Compact header: what this is in one line, prices currency as a small switch on the side.
+    sel.classList.add('cur-sel');
+    parts.push(h('section.paper.stack.blk', { 'data-tone': 'amber' },
+      h('header.blk-h', h('span.blk-ic', { 'aria-hidden': 'true' }, '✉️'), h('h3', isReply ? t('vault.title.reply', { name: who.name }) : t('vault.title')), sel),
+      h('p.sub.small', isReply ? t('vault.reply.d', { name: who.name }) : t('vault.d')),
+      cur !== base && live ? h('p.sub.small', t('vault.cur.live', { a: base, b: cur, v: live.v.toFixed(live.v < 1 ? 4 : 2), d: live.d }), ' ', h('a', { href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener' }, 'Rates By Exchange Rate API')) : null));
     if (aiBusy(game.id) || busy) parts.push(statusBox('', t('vault.ai.working'), h('span.dots', { style: { marginInlineStart: '8px' } }, h('i'), h('i'), h('i'))));
     else if (!ai && aiReady()) parts.push(btn(t('vault.ai.make'), () => makeAI(false), 'lamp', 'spark'));
     else if (!ai) parts.push(h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai?back=' + encodeURIComponent(location.hash)) }, icon('spark'), h('div', h('b', t('vault.noai')), h('span', t('vault.noai.d')))));
     if (errMsg) parts.push(errorBox(errMsg, () => makeAI(true)));
-    if (data.portrait) parts.push(card(t('vault.portrait', { name: who.name }), h('p', data.portrait)));
+    const nav = [['concrete', '🎯', t('vault.concrete'), data.concrete?.length], ['wl', '📝', t('wl.title.host'), 1], ['set0', '🎁', data.sets?.[0]?.title, data.sets?.length], ['th0', '🧭', t('vault.general'), data.themes?.length], ['together', '🫶', t('vault.together'), data.together?.length], ['tips', '🔎', t('vault.tips'), data.tips?.length]]
+      .filter((x) => x[3] && x[2]).map(([id, e, label]) => h('button.jump', { type: 'button', onclick: () => root.querySelector('#b-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, e + ' ' + label));
+    parts.push(h('nav.jumps', { 'aria-label': t('vault.title') }, nav));
+    if (data.portrait) parts.push(blk('portrait', '🪞', 'blue', t('vault.portrait', { name: who.name }), 0, h('p', data.portrait)));
     const ttl = t('wl.title.host') + ': ' + who.name;
-    editor = listEditor(game, { kind: 'host', actions: (L) => [h('div.row', btn(t('wl.share'), () => shareText(listText(L, ttl), ttl), 'lamp', 'share'), copyListBtn(L, ttl))], onChange: syncPlus });
+    editor = listEditor(game, { kind: 'host', id: 'b-wl', actions: (L) => [h('div.row', btn(t('wl.share'), () => shareText(listText(L, ttl), ttl), 'lamp', 'share'), copyListBtn(L, ttl))], onChange: syncPlus });
     parts.push(editor);
-    if (data.concrete?.length) parts.push(card(t('vault.concrete'), h('p.sub.small', t('vault.concrete.d')), h('div', data.concrete.map((i) => h('div.idea', plus(i), h('b', i.name, i.type ? h('span.ty', typeLabel(i.type)) : null), h('span.price', M(i.price)), (i.from || i.note) ? h('small', [i.from ? t('vault.from', { a: i.from }) : '', i.from && i.note ? ' · ' : '', i.note || '']) : null)))));
-    if (data.own?.length) parts.push(card(t('vault.own'), h('p.sub.small', t('vault.own.d')), h('div', data.own.map((o) => h('div.qa', h('b', o.q), h('span', '«' + o.text + '»'))))));
-    (data.sets || []).forEach((s) => { const tot = (s.items || []).reduce((a, i) => a + (+i.price || 0), 0); parts.push(card(s.title, h('div', (s.items || []).map((i) => h('div.idea', plus(i), h('b', i.name), h('span.price', M(i.price))))), tot ? h('div.total', t('vault.total') + ' ' + M(tot)) : null)); });
-    if (data.themes?.length) parts.push(h('h3.vault-sec', t('vault.general')));
-    (data.themes || []).forEach((th) => parts.push(card(th.title, th.why ? h('p.sub.small', th.why) : null, h('div', (th.ideas || []).map((i) => h('div.idea', plus(i), h('b', i.name, i.type ? h('span.ty', typeLabel(i.type)) : null), h('span.price', M(i.price)), i.note ? h('small', i.note) : null))))));
-    if (data.together?.length) parts.push(card(t('vault.together'), h('ul.list', data.together.map((x) => h('li', x.name + (x.note ? ` — ${x.note}` : ''))))));
-    if (data.avoid?.length) parts.push(card(t('vault.avoid'), h('ul.list', data.avoid.map((x) => h('li', x)))));
-    if (data.tips?.length) parts.push(card(t('vault.tips'), h('ul.list', data.tips.map((x) => h('li', x)))));
+    if (data.concrete?.length) parts.push(blk('concrete', '🎯', 'amber', t('vault.concrete'), data.concrete.length, h('div', data.concrete.map((i) => ideaRow(i)))));
+    if (data.own?.length) parts.push(blk('own', '💬', 'blue', t('vault.own'), data.own.length, h('div', data.own.map((o) => h('div.qa', h('b', o.q), h('span', '«' + o.text + '»'))))));
+    (data.sets || []).forEach((st, k) => { const tot = (st.items || []).reduce((a2, i) => a2 + (+i.price || 0), 0); parts.push(blk('set' + k, '🎁', 'pink', st.title, 0, h('div', (st.items || []).map((i) => ideaRow(i))), tot ? h('div.total', t('vault.total') + ' ' + M(tot)) : null)); });
+    if (data.themes?.length) parts.push(h('h3.vault-sec', '🧭 ' + t('vault.general')));
+    (data.themes || []).forEach((th, k) => parts.push(blk('th' + k, '💡', 'violet', th.title, 0, th.why ? h('p.sub.small.clamp2', th.why) : null, h('div', (th.ideas || []).map((i) => ideaRow(i))))));
+    if (data.together?.length) parts.push(blk('together', '🫶', 'green', t('vault.together'), 0, h('ul.chips-list', data.together.map((x) => h('li', x.name)))));
+    if (data.avoid?.length) parts.push(blk('avoid', '🚫', 'red', t('vault.avoid'), 0, h('ul.chips-list', data.avoid.map((x) => h('li', x)))));
+    if (data.tips?.length) parts.push(blk('tips', '🔎', 'teal', t('vault.tips'), 0, h('ul.list', data.tips.map((x) => h('li', x)))));
     parts.push(h('p.sub.small.center', t('vault.prices')));
     const answers = h('details.paper', h('summary', { style: { cursor: 'pointer', fontWeight: 600, minHeight: '40px' } }, t('res.answers')), h('div', game.qs.map((q, i) => { const a = E.answerTexts(game, i); return a.length ? h('div.qa', h('b', q.text), h('span', a.join('; '))) : null; })));
     parts.push(answers);

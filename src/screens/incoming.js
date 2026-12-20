@@ -3,7 +3,7 @@ import { h, put, svgEl, clean, uid } from '../util.js';
 import { t, ensureLang, tagLabel, togetherFor, lang, hasLang } from '../i18n.js';
 import { adoptLang } from '../lang.js';
 import { store } from '../store.js';
-import { topbar, btn, statusBox, errorBox, icon, toast } from '../ui.js';
+import { topbar, btn, statusBox, errorBox, icon, toast, block } from '../ui.js';
 import { safeUrl } from '../wishlist.js';
 import { readLink, unpackQs } from '../share.js';
 import { bankQuestion, offlineGifts, top, guessCurrency } from '../engine.js';
@@ -75,17 +75,18 @@ export async function openWish(payload) {
   const fake = { ...pseudo, qs: [...pseudo.qs, ...Object.keys(tags).map((tg) => ({ text: tagLabel(tg), opts: [{ t: tagLabel(tg), tags: [tg] }] }))], ans: [...pseudo.ans, ...Object.keys(tags).map(() => ({ sel: [0] }))] };
   const ideas = h('div.stack');
   const showIdeas = (data) => {
-    ideas.replaceChildren(...(data.concrete?.length ? [h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('vault.concrete')), h('ul.list', data.concrete.map((i) => h('li', i.name + (i.note ? ` — ${i.note}` : '')))))] : []), ...(data.themes || []).map((th) => h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, th.title), h('ul.list', (th.ideas || []).map((i) => h('li', i.name + (i.note ? ` — ${i.note}` : '')))))));
+    const row = (i) => { const r = h('div.idea', h('b', i.name), i.note ? h('small.clamp', i.note) : null); if (i.note) r.addEventListener('click', () => r.classList.toggle('open')); return r; };
+    ideas.replaceChildren(...(data.concrete?.length ? [block('🎯', 'amber', t('vault.concrete'), data.concrete.length, h('div', data.concrete.map(row)))] : []), ...(data.themes || []).map((th) => block('💡', 'violet', th.title, 0, h('div', (th.ideas || []).map(row)))));
   };
   showIdeas(offlineGifts(fake, lang()));
-  const ideasHead = ideas.childElementCount || aiReady() ? h('div.section-h', t('wish.ideas')) : null;
+  const ideasHead = ideas.childElementCount || aiReady() ? h('h3.vault-sec', '🎁 ' + t('wish.ideas')) : null;
   const together = top(tags, 3).flatMap((tg) => togetherFor(tg).slice(0, 2));
   put(root, topbar(t('wish.view.title', { name, g: x.g }), { back: '#/' }),
     h('section.paper.portrait', h('div.pic', svgEl(avatarSvg(traits))), h('div.name', name), h('p.about', t('wish.view.d', { name, g: x.g }))),
-    items.length ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wl.title.self')), h('ul.list.wl-view', items.map((i) => h('li', h('b', i.t), i.n ? h('small', i.n) : null, i.u ? h('a', { href: i.u, target: '_blank', rel: 'noopener noreferrer nofollow' }, icon('link'), hostOf(i.u)) : null))))
-      : likes.length ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wish.likes')), h('ul.list', likes.map((s) => h('li', s)))) : null,
-    x.no ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wish.no')), h('p', clean(x.no, 300))) : null,
-    x.sizes ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wish.sizes')), h('p', clean(x.sizes, 120))) : null,
+    items.length ? block('📝', 'amber', t('wl.title.self'), items.length, h('ul.list.wl-view', items.map((i) => h('li', h('b', i.t), i.n ? h('small', i.n) : null, i.u ? h('a', { href: i.u, target: '_blank', rel: 'noopener noreferrer nofollow' }, icon('link'), hostOf(i.u)) : null))))
+      : likes.length ? block('💛', 'pink', t('wish.likes'), 0, h('ul.chips-list', likes.map((s) => h('li', s)))) : null,
+    x.no ? block('🚫', 'red', t('wish.no'), 0, h('p', clean(x.no, 300))) : null,
+    x.sizes ? block('📏', 'teal', t('wish.sizes'), 0, h('p', clean(x.sizes, 120))) : null,
     ideasHead,
     ideas,
     aiReady() ? (() => {
@@ -106,7 +107,7 @@ export async function openWish(payload) {
       box.append(b, note);
       return box;
     })() : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai?back=' + encodeURIComponent(location.hash)) }, icon('spark'), h('div', h('b', t('vault.noai')), h('span', t('vault.noai.d')))),
-    together.length ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('vault.together')), h('ul.list', together.map((s) => h('li', s)))) : null,
+    together.length ? block('🫶', 'green', t('vault.together'), 0, h('ul.chips-list', together.map((s) => h('li', s)))) : null,
     h('a.btn.ghost', { href: '#/' }, t('wish.try', { app: BRAND.name })));
   void icon;
   return { node: root, title: name };

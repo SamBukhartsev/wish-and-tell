@@ -72,7 +72,12 @@ export default function settings(section, query = '') {
           const ok = await puterSignIn();
           if (!ok) { testState = { kind: 'bad', text: t('ai.puter.cancel') }; paint(); return; }
           const c = loadAI(); c.provider = 'puter'; c.keys = { ...c.keys, puter: 'signed-in' }; saveAI(c); cfg = c;
-        } catch (e) { testState = { kind: 'bad', text: errorText(e) + (e?.message ? ` (${String(e.message).slice(0, 140)})` : '') }; paint(); return; }
+        } catch (e) {
+          // Closing the Puter window counts as "not now", not as an error.
+          const loaded = !!window.puter?.auth;
+          testState = loaded && !window.puter.auth.isSignedIn() ? { kind: 'bad', text: t('ai.puter.cancel') } : { kind: 'bad', text: errorText(e) + (e?.message ? ` (${String(e.message).slice(0, 140)})` : '') };
+          paint(); return;
+        }
       } else save();
       b.disabled = true; testState = { kind: '', text: t('ai.testing') }; paint();
       try {

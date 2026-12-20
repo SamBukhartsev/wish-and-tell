@@ -30,11 +30,11 @@ export const inList = (game, text) => !!getList(game)?.items.some((i) => i.t.toL
 
 // The editor. kind: 'self' | 'host'. initial(): items to start with when there's no list yet.
 // actions(list): buttons under the list (send, share, copy...).
-export function listEditor(game, { kind, initial = () => [], actions = () => [], onChange = () => {} }) {
+export function listEditor(game, { kind, id, initial = () => [], actions = () => [], onChange = () => {} }) {
   let L = getList(game);
   if (!L) { L = { items: initial().map(item), no: '', sizes: '' }; if (L.items.length) setList(game, L); }
   const save = debounce(() => { setList(game, L); onChange(L); }, 400);
-  const root = h('section.paper.stack.wl');
+  const root = h('section.paper.stack.wl.blk', { id: id || null, 'data-tone': 'amber' });
   const open = new Set();
 
   function row(it, i) {
@@ -62,13 +62,13 @@ export function listEditor(game, { kind, initial = () => [], actions = () => [],
     L = getList(game) || L;
     const newIn = h('input.inp', { maxlength: 120, placeholder: t('wl.add.ph'), enterkeyhint: 'done', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); add(e.target.value); } } });
     root.replaceChildren(...[
-      h('h3', { style: { fontSize: '21px' } }, kind === 'self' ? t('wl.title.self') : t('wl.title.host')),
-      h('p.sub', kind === 'self' ? t('wl.d.self') : t('wl.d.host')),
+      h('header.blk-h', h('span.blk-ic', { 'aria-hidden': 'true' }, '📝'), h('h3', kind === 'self' ? t('wl.title.self') : t('wl.title.host')), L.items.length ? h('span.blk-n', String(L.items.length)) : null),
+      kind === 'self' && L.items.length ? h('p.sub.small', t('wl.d.self')) : null,
       L.items.length ? h('ul.wl-list', L.items.map(row)) : h('p.sub.small', kind === 'self' ? t('wl.empty.self') : t('wl.empty.host')),
       h('div.wl-add', newIn, iconBtn('plus', t('wl.add'), () => add(newIn.value))),
       kind === 'self' ? h('label.field', h('span', t('wish.no')), h('textarea.inp', { maxlength: 300, placeholder: t('wish.no.ph'), oninput: (e) => { L.no = e.target.value; save(); } }, L.no || '')) : null,
       kind === 'self' ? h('label.field', h('span', t('wish.sizes')), h('input.inp', { maxlength: 120, value: L.sizes || '', placeholder: t('wish.sizes.ph'), oninput: (e) => { L.sizes = e.target.value; save(); } })) : null,
-      ...actions(L)].filter(Boolean));
+      ...(L.items.length ? actions(L) : [])].filter(Boolean));
   }
   paint();
   root.repaint = paint;
