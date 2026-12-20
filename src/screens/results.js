@@ -10,6 +10,7 @@ import { makeLink, packQs, shareLink, qrSvg, storyCard, shareStory, printNode, a
 import { go, rerender } from '../nav.js';
 import { BRAND } from '../brand.js';
 import { sendReply } from '../sync.js';
+import { listEditor, copyListBtn } from '../wishlist.js';
 import { shareLink as shareMsg } from '../share.js';
 
 let purify = null;
@@ -114,8 +115,8 @@ export default async function results(id) {
       h('section.paper.stack', P.summary && P.summary.trim() !== (game.res.avatar?.[p.id]?.about || '').trim() ? h('p', { style: { fontSize: '18px' } }, P.summary) : null,
         sec(t('self.fills'), P.fills), sec(t('self.values'), P.values), sec(t('self.wants'), P.wants), sec(t('self.strengths'), P.strengths),
         sec(t('self.reflect'), P.reflect), P.step ? h('div.kv', h('h3', t('self.step')), h('p', P.step)) : null),
-      game.remote?.role === 'player' ? h('section.paper.stack', h('h3', { style: { fontSize: '21px' } }, t('ask.try.t')), h('p.sub', t('ask.try.d')), btn(t('ask.try'), () => go('#/new/interview'), 'lamp', 'arrowNext'))
-        : h('section.paper.stack', h('h3', { style: { fontSize: '21px' } }, t('wish.title')), h('p.sub', t('wish.text')), btn(t('wish.make'), () => wishBuilder(game), 'lamp', 'link')),
+      selfList(game),
+      game.remote?.role === 'player' ? h('section.paper.stack', h('h3', { style: { fontSize: '21px' } }, t('ask.try.t')), h('p.sub', t('ask.try.d')), btn(t('ask.try'), () => go('#/new/interview'), 'lamp', 'arrowNext')) : null,
     ];
   }
   const selfPrint = (P) => h('div', P.summary ? h('p', P.summary) : null, ...[['self.fills', P.fills], ['self.values', P.values], ['self.wants', P.wants], ['self.reflect', P.reflect]].filter(([, l]) => l?.length).map(([k, l]) => h('div.pp', h('h2', t(k)), h('div', l.join(' · ')))));
@@ -193,22 +194,21 @@ function compareSheet(game, r) {
 }
 
 // Wish card: a link with what makes you happy, for the people who love you.
-function wishBuilder(game) {
+// The wishlist: starts from what the answers showed, then it's theirs to edit and send.
+function selfList(game) {
   const p = game.players[0], P = game.res.portrait || {};
   const prof = E.profile(game, p.id);
-  const options = [...new Set([...(P.wish || []), ...prof.picks.filter((x) => x.star).map((x) => x.text), ...E.top(prof.tags, 4).map((x) => tagLabel(x, game.lang))].map((x) => (x ? x[0].toLocaleUpperCase() + x.slice(1) : x)))].slice(0, 12);
-  let chosen = options.slice(0, 6);
-  const no = h('textarea.inp', { maxlength: 300, placeholder: t('wish.no.ph') });
-  const sizes = h('input.inp', { maxlength: 120, placeholder: t('wish.sizes.ph') });
+  const initial = () => [...new Set([...(P.wish || []), ...prof.picks.filter((x) => x.star).map((x) => x.text), ...E.top(prof.tags, 4).map((x) => tagLabel(x, game.lang))].filter(Boolean).map((x) => x[0].toLocaleUpperCase() + x.slice(1)))].slice(0, 8).map((x) => ({ t: x }));
   const out = h('div.stack');
-  sheet(() => h('div.stack', h('h2', t('wish.title')), h('p.sub', t('wish.pick')),
-    chips(options.map((o) => [o, o]), chosen, (v) => { chosen = v; }, { multi: true }),
-    h('label.field', h('span', t('wish.no')), no), h('label.field', h('span', t('wish.sizes')), sizes),
-    btn(t('wish.create'), async () => {
-      const tags = Object.fromEntries(E.top(prof.tags, 6).map((x) => [x, prof.tags[x]]));
-      const link = await makeLink('w', { k: 'w', n: p.name, g: p.g, l: game.lang, av: game.res.avatar?.[p.id]?.traits, likes: chosen.slice(0, 12), no: no.value.trim().slice(0, 300), sizes: sizes.value.trim().slice(0, 120), tags, t: Date.now() });
-      const qr = h('div.qr'); qrSvg(link).then((s) => { if (s) qr.append(svgEl(s)); else qr.remove(); });
-      out.replaceChildren(qr, h('div.linkbox', h('input.inp', { readonly: true, value: link, onfocus: (e) => e.target.select() })), btn(t('wish.send'), async () => { const r = await shareLink({ url: link, title: BRAND.name, text: t('wish.msg', { name: p.name }) }); if (r === 'copied') toast(t('copied')); }, 'lamp', 'share'));
-    }, 'lamp'), out));
+  const send = async (L) => {
+    const items = (L.items || []).filter((i) => i.t.trim()).slice(0, 20).map((i) => ({ t: i.t.trim(), n: i.n || undefined, u: i.u || undefined }));
+    const tags = Object.fromEntries(E.top(prof.tags, 6).map((x) => [x, prof.tags[x]]));
+    const link = await makeLink('w', { k: 'w', n: p.name, g: p.g, l: game.lang, av: game.res.avatar?.[p.id]?.traits, likes: items.map((i) => i.t).slice(0, 12), items, no: (L.no || '').trim().slice(0, 300), sizes: (L.sizes || '').trim().slice(0, 120), tags, t: Date.now() });
+    const qr = h('div.qr'); qrSvg(link).then((sv) => { if (sv) qr.append(svgEl(sv)); else qr.remove(); });
+    out.replaceChildren(qr, h('div.linkbox', h('input.inp', { readonly: true, value: link, onfocus: (e) => e.target.select() })));
+    const r = await shareLink({ url: link, title: BRAND.name, text: t('wish.msg', { name: p.name }) });
+    if (r === 'copied') toast(t('copied'));
+  };
+  return listEditor(game, { kind: 'self', initial, actions: (L) => [h('div.row', btn(t('wl.send'), () => send(L), 'lamp', 'share'), copyListBtn(L, t('wl.title.self') + ': ' + p.name)), out] });
 }
 export { uid };

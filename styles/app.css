@@ -474,3 +474,34 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
   .results:has(>.portrait~.portrait){grid-template-columns:minmax(0,1fr);max-width:840px;margin-inline:auto;width:100%}
   .results:has(>.portrait~.portrait)>*{grid-column:1;grid-row:auto;position:static}
 }
+
+/* wishlist editor */
+.wl-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.wl-item{display:grid;gap:6px;padding:6px 0;border-bottom:1px solid var(--border)}
+.wl-item:last-child{border-bottom:0}
+.wl-row{display:grid;grid-template-columns:10px 1fr auto auto;gap:6px;align-items:center}
+.wl-dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.wl-t{border:0;background:transparent;padding:8px 4px;font-size:var(--t-m);min-height:40px;box-shadow:none}
+.wl-t:focus{background:var(--field);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.wl-row .ib{width:40px;height:40px}
+.wl-row .ib svg{width:18px;height:18px}
+.wl-row .ib.on{color:var(--accent-ink)}
+.wl-hint{color:var(--muted);font-size:var(--t-xs);padding-inline-start:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-extra{display:grid;gap:8px;padding-inline-start:20px}
+.wl-move .btn{min-height:38px;flex:1}
+.wl-move .btn.up svg{transform:rotate(180deg)}
+.wl-add{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.idea:has(.idea-add){grid-template-columns:36px 1fr auto;column-gap:var(--s2)}
+.idea:has(.idea-add) small{grid-column:2/-1}
+.idea-add{grid-row:1/3;align-self:start;width:36px;height:36px;margin-top:-6px;color:var(--muted);border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--border)}
+.idea-add svg{width:18px;height:18px}
+.idea-add.on{color:var(--accent-fg,#24131C);background:var(--accent);box-shadow:none}
+.wl-view li{display:block}
+.wl-view small{display:block;color:var(--muted);font-size:var(--t-s)}
+.wl-view a{display:flex;gap:6px;align-items:center;font-size:var(--t-s);color:var(--accent-ink);width:fit-content}
+.wl-view a svg{width:16px;height:16px}
+.wl-t{resize:none;overflow:hidden;line-height:1.35;font-family:inherit}
+.wl-row{align-items:start}
+.wl-dot{margin-top:16px}
+.wl textarea.wl-t{border:0;background:transparent;box-shadow:none;padding:8px 4px;min-height:40px;resize:none;font-size:var(--t-m);border-radius:8px}
+.wl textarea.wl-t:focus{background:var(--field);box-shadow:inset 0 0 0 1.5px var(--accent)}

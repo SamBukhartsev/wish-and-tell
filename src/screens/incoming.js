@@ -4,6 +4,7 @@ import { t, ensureLang, tagLabel, togetherFor, lang, hasLang } from '../i18n.js'
 import { adoptLang } from '../lang.js';
 import { store } from '../store.js';
 import { topbar, btn, statusBox, errorBox, icon } from '../ui.js';
+import { safeUrl } from '../wishlist.js';
 import { readLink, unpackQs } from '../share.js';
 import { bankQuestion, offlineGifts, top, guessCurrency } from '../engine.js';
 import { traitsFromProfile, sanitizeTraits, render as avatarSvg } from '../avatar.js';
@@ -57,12 +58,14 @@ export async function openResult(payload) {
   return h('div');
 }
 
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 export async function openWish(payload) {
   let x;
   try { x = await readLink(payload); if (x.k !== 'w') throw new Error('kind'); } catch { return bad(); }
   if (hasLang(x.l)) await adoptLang(x.l);
   const name = clean(x.n, 40) || '?';
-  const likes = (Array.isArray(x.likes) ? x.likes : []).slice(0, 12).map((s) => clean(s, 120)).filter(Boolean);
+  const items = (Array.isArray(x.items) ? x.items : []).slice(0, 20).map((i) => ({ t: clean(i?.t, 120), n: clean(i?.n || '', 200), u: safeUrl(i?.u || '') })).filter((i) => i.t);
+  const likes = items.length ? items.map((i) => i.t).slice(0, 12) : (Array.isArray(x.likes) ? x.likes : []).slice(0, 12).map((s) => clean(s, 120)).filter(Boolean);
   const tags = Object.fromEntries(Object.entries(x.tags || {}).filter(([k, v]) => TAGS.includes(k) && Number.isFinite(+v)).slice(0, 6).map(([k, v]) => [k, +v]));
   const prof = { tags, values: {}, picks: likes.map((text) => ({ text })) };
   const traits = x.av && typeof x.av === 'object' ? sanitizeTraits(x.av, traitsFromProfile(prof, name, x.g)) : traitsFromProfile(prof, name, x.g);
@@ -79,7 +82,8 @@ export async function openWish(payload) {
   const together = top(tags, 3).flatMap((tg) => togetherFor(tg).slice(0, 2));
   put(root, topbar(t('wish.view.title', { name, g: x.g }), { back: '#/' }),
     h('section.paper.portrait', h('div.pic', svgEl(avatarSvg(traits))), h('div.name', name), h('p.about', t('wish.view.d', { name, g: x.g }))),
-    likes.length ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wish.likes')), h('ul.list', likes.map((s) => h('li', s)))) : null,
+    items.length ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wl.title.self')), h('ul.list.wl-view', items.map((i) => h('li', h('b', i.t), i.n ? h('small', i.n) : null, i.u ? h('a', { href: i.u, target: '_blank', rel: 'noopener noreferrer nofollow' }, icon('link'), hostOf(i.u)) : null))))
+      : likes.length ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wish.likes')), h('ul.list', likes.map((s) => h('li', s)))) : null,
     x.no ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wish.no')), h('p', clean(x.no, 300))) : null,
     x.sizes ? h('section.paper.stack', h('h3', { style: { fontSize: '20px' } }, t('wish.sizes')), h('p', clean(x.sizes, 120))) : null,
     ideasHead,

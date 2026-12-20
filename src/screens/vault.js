@@ -1,7 +1,8 @@
 import { h, copyText, fmtDate } from '../util.js';
 import { t, lang, ensureLang } from '../i18n.js';
 import { store } from '../store.js';
-import { topbar, icon, btn, toast, statusBox, errorBox, waitBox } from '../ui.js';
+import { topbar, icon, btn, iconBtn, toast, statusBox, errorBox, waitBox } from '../ui.js';
+import { listEditor, toggleInList, inList, listText, shareText, copyListBtn } from '../wishlist.js';
 import * as E from '../engine.js';
 import { CURRENCIES, USD_RATE } from '../data/bank.js';
 import { hashPin, giftsFor, offlineGiftsFor, aiBusy } from '../game.js';
@@ -70,7 +71,7 @@ export default async function vault(id) {
     const base = data.currency || E.guessCurrency(game);
     const cur = game.res?.cur || base;
     const rates = game.res?.rates || {};
-    const M = (v) => money(v, cur, base, rates, L);
+    const M = (v) => money(v, cur, base, rates, L); curM = M;
     const sel = h('select.inp', { 'aria-label': t('vault.currency'), onchange: async (e) => {
       const c = e.target.value; const g = store.game(game.id); g.res.cur = c; g.res.rates = g.res.rates || {};
       if (c !== base && !g.res.rates[base + '>' + c]) { const r = await liveRate(base, c); if (r) g.res.rates[base + '>' + c] = r; }
@@ -87,11 +88,14 @@ export default async function vault(id) {
     else if (!ai) parts.push(h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai?back=' + encodeURIComponent(location.hash)) }, icon('spark'), h('div', h('b', t('vault.noai')), h('span', t('vault.noai.d')))));
     if (errMsg) parts.push(errorBox(errMsg, () => makeAI(true)));
     if (data.portrait) parts.push(card(t('vault.portrait', { name: who.name }), h('p', data.portrait)));
-    if (data.concrete?.length) parts.push(card(t('vault.concrete'), h('p.sub.small', t('vault.concrete.d')), h('div', data.concrete.map((i) => h('div.idea', h('b', i.name, i.type ? h('span.ty', typeLabel(i.type)) : null), h('span.price', M(i.price)), (i.from || i.note) ? h('small', [i.from ? t('vault.from', { a: i.from }) : '', i.from && i.note ? ' · ' : '', i.note || '']) : null)))));
+    const ttl = t('wl.title.host') + ': ' + who.name;
+    editor = listEditor(game, { kind: 'host', actions: (L) => [h('div.row', btn(t('wl.share'), () => shareText(listText(L, ttl), ttl), 'lamp', 'share'), copyListBtn(L, ttl))], onChange: syncPlus });
+    parts.push(editor);
+    if (data.concrete?.length) parts.push(card(t('vault.concrete'), h('p.sub.small', t('vault.concrete.d')), h('div', data.concrete.map((i) => h('div.idea', plus(i), h('b', i.name, i.type ? h('span.ty', typeLabel(i.type)) : null), h('span.price', M(i.price)), (i.from || i.note) ? h('small', [i.from ? t('vault.from', { a: i.from }) : '', i.from && i.note ? ' · ' : '', i.note || '']) : null)))));
     if (data.own?.length) parts.push(card(t('vault.own'), h('p.sub.small', t('vault.own.d')), h('div', data.own.map((o) => h('div.qa', h('b', o.q), h('span', '«' + o.text + '»'))))));
-    (data.sets || []).forEach((s) => { const tot = (s.items || []).reduce((a, i) => a + (+i.price || 0), 0); parts.push(card(s.title, h('div', (s.items || []).map((i) => h('div.idea', h('b', i.name), h('span.price', M(i.price))))), tot ? h('div.total', t('vault.total') + ' ' + M(tot)) : null)); });
+    (data.sets || []).forEach((s) => { const tot = (s.items || []).reduce((a, i) => a + (+i.price || 0), 0); parts.push(card(s.title, h('div', (s.items || []).map((i) => h('div.idea', plus(i), h('b', i.name), h('span.price', M(i.price))))), tot ? h('div.total', t('vault.total') + ' ' + M(tot)) : null)); });
     if (data.themes?.length) parts.push(h('h3.vault-sec', t('vault.general')));
-    (data.themes || []).forEach((th) => parts.push(card(th.title, th.why ? h('p.sub.small', th.why) : null, h('div', (th.ideas || []).map((i) => h('div.idea', h('b', i.name, i.type ? h('span.ty', typeLabel(i.type)) : null), h('span.price', M(i.price)), i.note ? h('small', i.note) : null))))));
+    (data.themes || []).forEach((th) => parts.push(card(th.title, th.why ? h('p.sub.small', th.why) : null, h('div', (th.ideas || []).map((i) => h('div.idea', plus(i), h('b', i.name, i.type ? h('span.ty', typeLabel(i.type)) : null), h('span.price', M(i.price)), i.note ? h('small', i.note) : null))))));
     if (data.together?.length) parts.push(card(t('vault.together'), h('ul.list', data.together.map((x) => h('li', x.name + (x.note ? ` — ${x.note}` : ''))))));
     if (data.avoid?.length) parts.push(card(t('vault.avoid'), h('ul.list', data.avoid.map((x) => h('li', x)))));
     if (data.tips?.length) parts.push(card(t('vault.tips'), h('ul.list', data.tips.map((x) => h('li', x)))));
@@ -122,7 +126,19 @@ export default async function vault(id) {
     box.append(h('h2', t('res.answers')), ...game.qs.map((q, i) => { const a = E.answerTexts(game, i); return a.length ? h('div.pp', h('b', `${i + 1}. ${q.text}`), h('div', a.join('; '))) : null; }).filter(Boolean));
     printNode(box, `${BRAND.short} ${who.name}`);
   }
-  let busy = false, errMsg = '';
+  let busy = false, errMsg = '', editor = null, curM = (x) => x;
+  // A small button on every idea: put it in (or take it out of) the host's own list.
+  function plus(i) {
+    const b = iconBtn(inList(game, i.name) ? 'check' : 'plus', t('wl.addthis'), () => {
+      const now = toggleInList(game, { t: i.name, n: i.note || '', p: i.price ? curM(i.price) : '' });
+      b.replaceChildren(icon(now ? 'check' : 'plus')); b.classList.toggle('on', now);
+      editor?.repaint();
+    }, 'idea-add');
+    b.classList.toggle('on', inList(game, i.name));
+    b.dataset.name = i.name;
+    return b;
+  }
+  function syncPlus() { root.querySelectorAll('.idea-add').forEach((b) => { const on = inList(game, b.dataset.name); b.classList.toggle('on', on); b.replaceChildren(icon(on ? 'check' : 'plus')); }); }
   async function makeAI(force) {
     busy = true; errMsg = ''; paint();
     try { await giftsFor(game, { force }); } catch (e) { errMsg = e; }
