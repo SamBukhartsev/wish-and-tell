@@ -76,7 +76,7 @@ export function plural(n, forms, lang) {
   }
   if (!Array.isArray(forms)) return forms;
   if (lang === 'ru') { const a = Math.abs(n) % 100, b = a % 10; if (a > 10 && a < 20) return forms[2]; if (b > 1 && b < 5) return forms[1]; if (b === 1) return forms[0]; return forms[2]; }
-  return n === 1 ? forms[0] : (forms[2] ?? forms[1]);
+  return n === 1 ? forms[0] : (forms[2] ?? forms[1] ?? forms[0]);
 }
 
 // base64url + compression for share links

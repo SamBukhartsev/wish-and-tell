@@ -77,6 +77,9 @@ export default {
     t14: ["Welches kleine Ritual macht deinen Morgen?", ["Kaffee, genau richtig gemacht", "Ein guter Tee", "Musik oder ein Podcast", "Dehnen oder ein Spaziergang", "Ruhe und ein schöner Duft"]],
     t15: ["Welches Vergnügen gönnst du dir selten, weil es dir zu viel scheint?", ["Massage oder Spa", "Ein richtig gutes Restaurant", "Gute Kosmetik oder Parfum", "Ein Konzert oder eine Show", "Neue Technik oder ein Gadget"]],
     t16: ["Was hast du immer dabei?", ["Handy und Kopfhörer", "Eine Trinkflasche oder einen Thermobecher", "Notizbuch und Stift", "Eine Kamera", "Etwas Leckeres in der Tasche"]],
+    t17: ['Was wolltest du neulich kaufen, hast es aber aufgeschoben?', ['Kleidung oder Schuhe', 'Technik', 'Etwas fürs Zuhause', 'Ein Buch oder einen Kurs', 'Etwas fürs Hobby']],
+    t18: ['Welches Geschenk ist dir am meisten in Erinnerung geblieben?', ['Etwas Selbstgemachtes', 'Ein Erlebnis oder eine Reise', 'Etwas, von dem ich geträumt habe', 'Eine Überraschung ohne Anlass', 'Etwas mit gemeinsamer Geschichte']],
+    t19: ['Was sollte man dir auf keinen Fall schenken?', ['Souvenirs und Figuren', 'Kosmetik und Parfüm', 'Kleidung', 'Süßigkeiten', 'Geld oder einen Gutschein']],
 
     w01: ['Ein freier Tag, keine Pflichten. Was steht an?', ['Bis mittags schlafen', 'Spontan in eine andere Stadt', 'Den ganzen Tag kreativ sein', 'Freunde zusammentrommeln', 'Spa und ein gutes Mittagessen']],
     w02: ['Du bekommst eine Million, musst sie aber in einer Woche ausgeben. Erster Kauf?', ['Tickets um die Welt', 'Ein Haus', 'Alle meine Liebsten verwöhnen', 'Das Traumauto', 'Alles anlegen, nichts ausgeben']],
@@ -101,6 +104,9 @@ export default {
   },
 
   talk: ['Warum gerade das?', 'Erzähl eine Geschichte, die es zeigt.', 'War das schon immer so, oder ist es neu?', 'Wäre die Antwort vor einem Jahr dieselbe gewesen?', 'Wer würde noch genauso antworten?', 'Was steckt dahinter?'],
+
+// For someone answering alone: instead of the prompts that ask to tell a story.
+  solo: { any: 'Erinnere dich an einen Moment, der es zeigt.', b06: 'Erinnere dich, wie es war.', c06: 'Erinnere dich genau an diesen Moment: wo, wann, was war ringsum?' },
 
   tags: {
     tr: 'Reisen', na: 'Natur', ho: 'Zuhause und Gemütlichkeit', fo: 'gutes Essen', cr: 'Kreativität', mu: 'Musik', bo: 'Bücher', fi: 'Filme und Serien',
@@ -138,6 +144,7 @@ export default {
     t14: ["Frisch gerösteter Kaffee von einer lokalen Rösterei oder eine Handmühle", "Loser Tee mit Kanne oder Teesieb", "Ein Monat Musik- oder Hörbuch-Abo", "Eine Yogamatte oder bequeme Sportkleidung", "Eine Duftkerze oder ein Diffusor mit dem Lieblingsduft"],
     t15: ["Eine Massage oder ein Spa-Tag", "Ein Abendessen im erwähnten Restaurant", "Das Lieblingsparfum oder die Lieblingspflege (Namen unauffällig herausfinden)", "Tickets für den Lieblingskünstler oder eine Show", "Das Gadget, das schon lange angeschaut wird (genaues Modell prüfen)"],
     t16: ["Eine schöne Handyhülle oder ein kabelloses Ladegerät", "Eine gute Thermoflasche oder ein Thermobecher", "Ein Lederumschlag fürs Notizbuch oder ein guter Stift", "Ein Kameragurt, ein Objektivfilter oder ein Abzug ihres Fotos", "Eine Schachtel ihrer Lieblingssüßigkeiten oder Snacks"],
+    t17: ['Die Kleidung oder Schuhe, deren Kauf aufgeschoben wurde (Größe und Laden unauffällig herausfinden)', 'Die Technik, deren Kauf aufgeschoben wurde (genaues Modell prüfen)', 'Das Stück fürs Zuhause, das schon lange gefällt (prüfen, welches)', 'Das aufgeschobene Buch oder der Kurs (Titel prüfen)', 'Was fürs Hobby noch fehlt (prüfen, was genau)'],
   },
   together: {
     tr: ['Ein spontaner Ausflug an einen neuen Ort', 'Ein Abend, um die Traumreise zu planen', 'Ein Essen aus dem Land, wo es hingehen soll'],

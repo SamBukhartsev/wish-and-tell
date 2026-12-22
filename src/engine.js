@@ -1,5 +1,5 @@
 // Game logic that works without AI: building sessions, reading answers, offline results.
-import { QUESTIONS, QBY, DECKS, STARTERS, TAGS, VALUES, IDEA_META, CLUE_META, CLUE_IDS, TIER_USD, CURRENCY_HINTS, USD_RATE } from './data/bank.js';
+import { QUESTIONS, QBY, DECKS, STARTERS, TAGS, VALUES, IDEA_META, CLUE_META, CLUE_IDS, DIRECT_IDS, IDEA_AVOID, CLUE_AVOID, SELF_SKIP, TIER_USD, CURRENCY_HINTS, USD_RATE } from './data/bank.js';
 import * as I from './i18n.js';
 import { rng, shuffle, hashStr, clean } from './util.js';
 
@@ -44,31 +44,35 @@ export function buildSession({ mode, deck = 'mix', length = 15, rel = 'friend', 
   const rand = rng(seed);
   const relKey = mode === 'self' ? 'self' : mode === 'guess' || mode === 'challenge' ? 'guess' : rel || 'other';
   const depthCap = MAX_DEPTH[relKey] ?? 2;
+  // Interviews and self sessions end with a few direct questions; short top-ups ("5 more", "another one") don't.
+  const direct = (mode === 'interview' || mode === 'self') && length >= 10 ? DIRECT_IDS : [];
+  const withDirect = (ids) => (direct.length ? [...ids.slice(0, -1), ...direct, ...ids.slice(-1)] : ids);
   if (deck !== 'mix') {
-    const list = QUESTIONS.filter((q) => q.deck === deck);
+    const list = QUESTIONS.filter((q) => q.deck === deck && !DIRECT_IDS.includes(q.id));
     const fresh = shuffle(list.filter((q) => !used.has(q.id)), rand), old = shuffle(list.filter((q) => used.has(q.id)), rand);
-    let ordered = [...fresh, ...old].slice(0, length).sort((a, b) => a.depth - b.depth + (rand() - 0.5) * 0.9);
+    let ordered = [...fresh, ...old].slice(0, length - direct.length).sort((a, b) => a.depth - b.depth + (rand() - 0.5) * 0.9);
     if (deck === 'base' && mode !== 'guess' && mode !== 'challenge') ordered = startersFirst(ordered, used);
-    return ordered.map((q) => q.id);
+    return withDirect(ordered.map((q) => q.id));
   }
   const decks = MIX[relKey] || MIX.other;
-  let pool = QUESTIONS.filter((q) => decks.includes(q.deck) && q.depth <= depthCap);
+  let pool = QUESTIONS.filter((q) => decks.includes(q.deck) && q.depth <= depthCap && !DIRECT_IDS.includes(q.id));
   if (relKey === 'colleague') pool = pool.filter((q) => q.deck !== 'base' || q.depth === 1 || ['b02', 'b03', 'b05', 'b08', 'b11'].includes(q.id));
   const fresh = pool.filter((q) => !used.has(q.id));
   const src = fresh.length >= length ? fresh : [...fresh, ...shuffle(pool.filter((q) => used.has(q.id)), rand)];
   const picked = [];
+  const nClues = mode === 'interview' || (mode === 'self' && length >= 10) ? (length >= 25 ? 5 : length >= 15 ? 4 : length >= 10 ? 2 : Math.min(3, length)) : 0;
+  const target = length - direct.length - nClues;
   // The original starter questions open interviews and self sessions when they are new to this person.
   if ((mode === 'interview' || mode === 'self') && relKey !== 'colleague') {
-    for (const id of STARTERS) if (!used.has(id) && picked.length < Math.min(5, length - 2)) picked.push(QBY[id]);
+    for (const id of STARTERS) if (!used.has(id) && picked.length < Math.min(5, direct.length ? target - 1 : length - 2)) picked.push(QBY[id]);
   }
   const tagCount = {};
   const bump = (q) => q.tags.flat().forEach((t) => { tagCount[t] = (tagCount[t] || 0) + 1; });
   picked.forEach(bump);
-  // Interviews always include a few "clue" questions whose answers name something concrete.
-  const clues = mode === 'interview' ? shuffle(src.filter((q) => CLUE_IDS.includes(q.id) && !picked.includes(q)), rand).slice(0, length >= 25 ? 5 : length >= 15 ? 4 : 3) : [];
-  const target = length - clues.length;
+  // Interviews and self sessions always include a few "clue" questions whose answers name something concrete.
+  const clues = nClues ? shuffle(src.filter((q) => CLUE_IDS.includes(q.id) && !picked.includes(q)), rand).slice(0, nClues) : [];
   const remaining = shuffle(src.filter((q) => !picked.includes(q) && !clues.includes(q)), rand);
-  while (picked.length < target && remaining.length) {
+  while (picked.length < length - direct.length - clues.length && remaining.length) {
     const slot = picked.length / target; // 0 … 1 across the evening
     const want = slot < 0.25 ? 1 : slot > 0.85 ? 1 : 3;
     let best = null, bestScore = -1e9;
@@ -86,7 +90,7 @@ export function buildSession({ mode, deck = 'mix', length = 15, rel = 'friend', 
   // Spread the clue questions through the part after the starters.
   const head = picked.filter((q) => STARTERS.includes(q.id)).length;
   clues.forEach((q, i) => { const at = head + Math.round(((i + 1) * (picked.length - head)) / (clues.length + 1)) + i; picked.splice(Math.min(at, picked.length), 0, q); });
-  return picked.map((q) => q.id);
+  return withDirect(picked.map((q) => q.id));
 }
 function startersFirst(list, used) {
   const starters = STARTERS.map((id) => list.find((q) => q.id === id)).filter(Boolean).filter((q) => !used.has(q.id));
@@ -126,7 +130,7 @@ export const top = (obj, n) => Object.entries(obj).sort((a, b) => b[1] - a[1]).s
 export const answeredCount = (game) => game.ans.filter((a) => a && !a.skip).length;
 
 // ——— Offline results ———
-const cap = (s) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
+const cap1 = (s) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
 export function autoTitle(prof, g, lang) {
   const t = top(prof.tags, 1)[0] || 'pe';
   return I.titleFor(t, g, lang);
@@ -168,10 +172,13 @@ export function guessCurrency(game) {
   const byLang = { he: 'ILS', fr: 'EUR', de: 'EUR', ru: 'RUB', zh: 'CNY', ja: 'JPY', hi: 'INR', mr: 'INR', bn: 'BDT', ur: 'PKR', id: 'IDR', vi: 'VND', tr: 'TRY', pt: 'BRL' };
   return byLang[loc.slice(0, 2).toLowerCase()] || 'USD';
 }
+const DIGITS = [0x660, 0x6f0, 0x966, 0x9e6]; // Arabic, Persian/Urdu, Devanagari and Bengali zeros
 export function parseBudget(s) {
-  s = String(s || '');
-  const m = s.replace(/\s/g, '').match(/(\d+(?:[.,]\d+)?)/);
-  const amount = m ? parseFloat(m[1].replace(',', '.')) : null;
+  s = String(s || '').replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef]/g, (c) => { const n = c.charCodeAt(0); return String(n - DIGITS.filter((z) => z <= n).pop()); });
+  // "1 000", "1,000" and "1.000" are a thousand; "200–300" means up to 300; "5k" / "5 тыс" is five thousand.
+  const flat = s.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, '$1').replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1');
+  const m = flat.match(/(\d+(?:[.,]\d+)?)(?:\s*[-–—]\s*(\d+(?:[.,]\d+)?))?\s*(k(?![a-z])|к(?![а-я])|тыс)?/i);
+  const amount = m ? parseFloat((m[2] || m[1]).replace(',', '.')) * (m[3] ? 1000 : 1) : null;
   let cur = null;
   if (/₪|шек|nis|ils|ש"ח|שח|shekel/i.test(s)) cur = 'ILS';
   else if (/\$|usd|долл|dollar/i.test(s)) cur = 'USD';
@@ -195,37 +202,86 @@ export function parseBudget(s) {
   else if (/mxn|peso/i.test(s)) cur = 'MXN';
   return { amount, cur };
 }
-// Highest price tier the budget allows (1–3), or 3 when unknown.
-export function budgetTier(game, cur) {
+// The budget as an amount in the given currency, or 0 when there is none.
+export function budgetCap(game, cur) {
   const b = parseBudget(game.host?.budget || '');
-  if (!b.amount) return 3;
-  const usd = b.amount * (USD_RATE[b.cur || cur] || 1);
-  return usd < 70 ? 1 : usd < 300 ? 2 : 3;
+  if (!b.amount) return 0;
+  const own = b.cur || guessCurrency(game);
+  return own === cur ? b.amount : (b.amount * (USD_RATE[own] || 1)) / (USD_RATE[cur] || 1);
+}
+// Fit a price range into the budget: null when even the lowest price is above it.
+export function fitPrice(price, cap) {
+  if (!cap || !Array.isArray(price)) return price;
+  return price[0] > cap ? null : [price[0], Math.min(price[1], cap)];
+}
+// What the person asked not to be given: the options they picked and their own words.
+export function avoidOf(game) {
+  const i = game.qs.findIndex((q) => q.id === 't19'), a = i >= 0 ? game.ans[i] : null;
+  if (!a || a.skip) return { cats: [], own: [], texts: [] };
+  return { cats: a.sel || [], own: a.own || [], texts: answerTexts(game, i) };
+}
+// Does an idea's name mention something from their own "don't give me" words? Compares word stems.
+function mentions(name, own) {
+  const n = String(name).toLowerCase();
+  return own.some((x) => { const w = String(x).toLowerCase().match(/[\p{L}\p{M}]+/gu) || []; return w.some((v) => (/[\u3040-\u30ff\u4e00-\u9fff]/.test(v) ? v.length > 1 && n.includes(v) : v.length > 3 && n.includes(v.slice(0, Math.max(4, v.length - 2))))); });
+}
+// The kind of gift they remember best (t18) moves up: handmade, an experience, or a thing.
+function favouriteType(game) {
+  const i = game.qs.findIndex((q) => q.id === 't18');
+  return ['d', 'x', 't'][(game.ans[i]?.sel || []).find((k) => k < 3)] || '';
+}
+// Ready-made ideas from AI, held to the same rules: nothing over the budget, nothing they asked not to get.
+export function tidyGifts(game, d) {
+  if (d.auto) return d;
+  const cap = budgetCap(game, d.currency || guessCurrency(game)), { own } = avoidOf(game);
+  const ok = (i) => !(cap && parseFloat(i.price) > cap) && !mentions(i.name, own);
+  return { ...d, concrete: (d.concrete || []).filter(ok), themes: (d.themes || []).map((x) => ({ ...x, ideas: (x.ideas || []).filter(ok) })).filter((x) => x.ideas.length), sets: (d.sets || []).map((x) => ({ ...x, items: (x.items || []).filter(ok) })).filter((x) => x.items.length) };
 }
 const SKILL_WORDS = /рису|draw|dessin|zeichn|מצי|готов|cook|cuisin|koch|מבשל|шь|sew|cous|näh|תופר|вяж|knit|tric|strick|סורג|фото|photo|foto|צלם|муз|music|musique|musik|מוז|стол|wood|bois|holz|נגר|пишу|write|écri|schreib|כותב/i;
 // Gift ideas without AI: one theme per strong interest.
 export function offlineGifts(game, lang) {
   const prof = profile(game, game.players[0].id);
   const cur = game.res?.cur || guessCurrency(game);
-  const maxTier = budgetTier(game, cur);
+  const cap = budgetCap(game, cur), avoid = avoidOf(game), fav = favouriteType(game);
   const crafty = SKILL_WORDS.test(game.host?.skills || '');
+  const kind = (type) => (type === 'x' ? 'experience' : type === 'd' ? 'diy' : 'thing');
+  // Handmade ideas stay whatever the budget: their price is left out when even the lowest one is above it.
+  const priced = (x) => { const price = fitPrice(tierPrice(x.tier, cur), cap); return price || x.type === 'd' ? { ...x, price } : null; };
+  const wanted = (x) => x && x.name && !avoid.cats.includes(x.avoid) && !mentions(x.name, avoid.own);
   const tags = top(prof.tags, 4);
   const themes = tags.map((tag) => {
     const why = prof.picks.filter((p) => !p.own && (game.qs[p.q]?.opts.find((o) => o.t === p.text)?.tags || []).includes(tag)).map((p) => p.text).slice(0, 3);
-    let ideas = (I.giftsFor(tag, lang)).map((name, i) => ({ name, tier: IDEA_META[tag]?.[i]?.[0] || 1, type: IDEA_META[tag]?.[i]?.[1] || 't' }))
-      .filter((x) => x.tier <= maxTier || x.type === 'd');
+    const ideas = I.giftsFor(tag, lang).map((name, i) => ({ name, tier: IDEA_META[tag]?.[i]?.[0] || 1, type: IDEA_META[tag]?.[i]?.[1] || 't', avoid: IDEA_AVOID[tag]?.[i] })).map(priced).filter(wanted);
+    if (fav) ideas.sort((a, b) => (b.type === fav) - (a.type === fav));
     if (crafty) ideas.sort((a, b) => (b.type === 'd') - (a.type === 'd'));
-    return { title: cap(I.tagLabel(tag, lang)), why: why.join(' · ') || '', ideas: ideas.slice(0, 4).map((x) => ({ name: x.name, price: tierPrice(x.tier, cur), type: x.type === 'x' ? 'experience' : x.type === 'd' ? 'diy' : 'thing' })) };
-  });
+    return { title: cap1(I.tagLabel(tag, lang)), why: why.join(' · ') || '', ideas: ideas.slice(0, 4).map((x) => ({ name: x.name, price: x.price, type: kind(x.type) })) };
+  }).filter((x) => x.ideas.length);
   const together = tags.flatMap((tag) => I.togetherFor(tag, lang).slice(0, 2)).slice(0, 6).map((name) => ({ name }));
   // Concrete ideas straight from clue answers, starred first.
   const concrete = prof.picks.filter((p) => !p.own && CLUE_META[p.id]).sort((a, b) => b.star - a.star).map((p) => {
     const [tier, type] = CLUE_META[p.id][p.k] || [1, 't'];
-    return { name: I.clueFor(p.id, p.k, lang), from: p.text, price: tierPrice(tier, cur), type: type === 'x' ? 'experience' : type === 'd' ? 'diy' : 'thing' };
-  }).filter((x) => x.name).slice(0, 10);
+    return priced({ name: I.clueFor(p.id, p.k, lang), from: p.text, tier, type, avoid: CLUE_AVOID[p.id]?.[p.k] });
+  }).filter(wanted).slice(0, 10).map((x) => ({ name: x.name, from: x.from, price: x.price, type: kind(x.type) }));
   // Their own words are the most precise hints of all.
-  const own = prof.picks.filter((p) => p.own).map((p) => ({ q: game.qs[p.q]?.text || '', text: p.text })).slice(0, 8);
-  return { currency: cur, concrete, own, themes, together, tips: I.clarifyList(lang), auto: true };
+  const own = ownWords(game, prof).slice(0, 8);
+  return { currency: cur, concrete, own, themes, together, avoid: avoid.texts, tips: I.clarifyList(lang), auto: true };
+}
+// Answers in the person's own words, except the ones about what not to give.
+export const ownWords = (game, prof) => prof.picks.filter((p) => p.own && game.qs[p.q]?.id !== 't19').sort((a, b) => b.star - a.star).map((p) => ({ q: game.qs[p.q]?.text || '', text: p.text, id: game.qs[p.q]?.id }));
+// Suggestions for the person's own wishlist: their own words first, then concrete ideas. Never plain interests or answers.
+export function selfIdeas(game, lang) {
+  const prof = profile(game, game.players[0].id), avoid = avoidOf(game);
+  const ok = (name, cat) => name && !avoid.cats.includes(cat) && !mentions(name, avoid.own);
+  const own = ownWords(game, prof).filter((x) => x.id !== 't18').map((x) => x.text);
+  const ai = game.res?.portrait && !game.res.portrait.auto ? game.res.portrait.wish || [] : [];
+  // The options of these two questions already name a thing; the other clue texts lose their notes for the giver.
+  const clue = (p) => (['t11', 't15'].includes(p.id) ? p.text : I.clueFor(p.id, p.k, lang).replace(/\s*[(（][^)）]*[)）]/g, ''));
+  const concrete = prof.picks.filter((p) => !p.own && CLUE_IDS.includes(p.id) && !SELF_SKIP[p.id]?.includes(p.k)).sort((a, b) => b.star - a.star)
+    .filter((p) => ok(p.text, CLUE_AVOID[p.id]?.[p.k])).map(clue);
+  const byTag = top(prof.tags, 4).map((tag) => I.giftsFor(tag, lang).filter((name, i) => IDEA_META[tag]?.[i]?.[1] !== 'd' && !SELF_SKIP[tag]?.includes(i) && ok(name, IDEA_AVOID[tag]?.[i])));
+  const mixed = [0, 1].flatMap((i) => byTag.map((l) => l[i])).filter(Boolean);
+  const seen = new Set();
+  return [...own, ...ai, ...concrete, ...mixed].filter((x) => ok(x)).map((x) => cap1(x.trim())).filter((x) => { const k = x.toLowerCase(); return x && !seen.has(k) && seen.add(k); }).slice(0, 8);
 }
 // A price range, in a currency, for a tier.
 function tierPrice(tier, cur) {
@@ -237,13 +293,12 @@ function tierPrice(tier, cur) {
 // Self-reflection portrait without AI.
 export function offlinePortrait(game, lang) {
   const p = game.players[0], prof = profile(game, p.id);
-  const fills = top(prof.tags, 3).map((t) => cap(I.tagLabel(t, lang)));
-  const values = top(prof.values, 3).map((v) => cap(I.valueLabel(v, lang)));
+  const fills = top(prof.tags, 3).map((t) => cap1(I.tagLabel(t, lang)));
+  const values = top(prof.values, 3).map((v) => cap1(I.valueLabel(v, lang)));
   const vtop = top(prof.values, 2);
   const reflect = [...vtop.flatMap((v) => I.reflectFor(v, p.g, lang)), ...I.reflectFor('mn', p.g, lang)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
   const step = I.stepFor(top(prof.tags, 1)[0] || 'we', p.g, lang);
-  const wish = prof.picks.filter((x) => x.star || ['b04', 'b08', 'b09', 'b11', 't01', 't03', 't05'].includes(x.id)).map((x) => x.text).slice(0, 6);
-  return { summary: autoAbout(game, prof, p.g, lang), fills, values, reflect, step, wish, auto: true };
+  return { summary: autoAbout(game, prof, p.g, lang), fills, values, reflect, step, auto: true };
 }
 // Guess-mode score: how many of the other's answers each player guessed.
 export function guessScore(game) {

@@ -36,7 +36,7 @@ for (const code of codes) {
     if (q[1].length !== en.q[id][1].length) say(code, `${id}: ${q[1].length} options`);
     if (!!q[2] !== !!en.q[id][2]) say(code, `${id}: talk prompt ${q[2] ? 'extra' : 'missing'}`);
   }
-  for (const part of ['decks', 'tags', 'values', 'gifts', 'clues', 'together', 'titles', 'about', 'reflect', 'steps']) {
+  for (const part of ['decks', 'tags', 'values', 'gifts', 'clues', 'together', 'titles', 'about', 'reflect', 'steps', 'solo']) {
     for (const k of Object.keys(en[part])) {
       if (!(k in (c[part] || {}))) say(code, `${part}.${k} missing`);
       else if (Array.isArray(en[part][k]) && part !== 'titles' && c[part][k].length !== en[part][k].length) say(code, `${part}.${k}: ${c[part][k].length} items`);

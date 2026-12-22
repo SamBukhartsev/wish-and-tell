@@ -1,10 +1,10 @@
 import { h, svgEl, clean } from '../util.js';
-import { t, deckName, talkGeneric, ensureLang } from '../i18n.js';
+import { t, deckName, talkGeneric, soloTalk, ensureLang } from '../i18n.js';
 import { store } from '../store.js';
 import { topbar, iconBtn, icon, btn, menuSheet, toast, input } from '../ui.js';
 import { DECKS } from '../data/bank.js';
 import * as E from '../engine.js';
-import { maybeFollowup } from '../game.js';
+import { maybeFollowup, hasEnvelope } from '../game.js';
 import { baseFigure } from '../avatar.js';
 import { go } from '../nav.js';
 
@@ -24,7 +24,9 @@ export default async function play(id) {
   if (game.remote?.role === 'host') { go(`#/wait/${id}`); return h('div'); }
   const root = h('div.screen.play');
   const S = { sel: [], own: [], star: false, pick: null, loadedPos: -1, draft: '' };
-  const talks = talkGeneric(game.players[0]?.g, game.lang);
+  // Alone (for yourself or by link) there is nobody to tell: prompts invite to think and remember instead.
+  const solo = game.mode === 'self', g0 = game.players[0]?.g;
+  const talks = talkGeneric(g0, game.lang).map((x, i) => (solo && i === 1 ? soloTalk('any', g0, game.lang) : x));
   const save = () => store.saveGame(game);
   const p = (pid) => game.players.find((x) => x.id === pid);
 
@@ -36,7 +38,7 @@ export default async function play(id) {
     S.pick = game.mode === 'reply' ? (a.guess ?? null) : (a.pick ?? null);
     S.draft = '';
   }
-  const finish = () => { game.done = true; game.pos = Math.min(game.pos, game.qs.length); save(); go(`#/result/${game.id}`); };
+  const finish = () => { game.done = true; if (hasEnvelope(game)) game.env = 'player'; game.pos = Math.min(game.pos, game.qs.length); save(); go(`#/result/${game.id}`); };
   const head = (title) => topbar(title, { back: '#/', actions: [iconBtn('more', t('more'), menu)] });
   const progress = () => {
     const n = game.qs.length, i = Math.min(game.pos, n - 1);
@@ -76,7 +78,7 @@ export default async function play(id) {
       maybeFollowup(game, () => { /* the new question shows up when its turn comes */ });
       if (game.pos >= game.qs.length) finish(); else { S.loadedPos = -1; paint(); }
     };
-    const talk = q.talk || talks[game.pos % talks.length];
+    const talk = (solo && q.id && soloTalk(q.id, g0, game.lang)) || q.talk || talks[game.pos % talks.length];
     const card = h('div.deckstack', h('article.paper.qcard', { 'aria-live': 'polite' },
       h('div.qmeta', { style: { '--c': deckColor(q) } }, h('span.dot'), h('span', q.deck ? (DECKS.some((d) => d.id === q.deck) ? deckName(q.deck, game.lang) : (store.deck(q.deck)?.name || '')) : ''),
         q.src === 'ai' ? h('span.badge', icon('spark'), t('play.followup')) : null),
@@ -89,7 +91,7 @@ export default async function play(id) {
         h('button.tool', { type: 'button', 'aria-pressed': String(S.star), onclick: () => { S.star = !S.star; paint(); } }, icon('heart'), t('play.star')),
         h('button.tool', { type: 'button', onclick: swap }, icon('swap'), t('play.other')),
         h('button.tool', { type: 'button', onclick: () => { game.ans[game.pos] = { skip: true }; game.pos++; save(); if (game.pos >= game.qs.length) finish(); else { S.loadedPos = -1; paint(); } } }, icon('skip', 'flip'), t('play.skip'))),
-      talk ? h('p.talk', t('play.talk') + ' ' + talk) : null));
+      talk ? h('p.talk', (solo ? t('play.think', { g: g0 }) : t('play.talk')) + ' ' + talk) : null));
     sync();
     return [progress(), card, h('div.bar', h('div', btn(t('play.back'), () => { if (game.pos > 0) { game.pos--; S.loadedPos = -1; save(); paint(); } }, 'ghost', null, { disabled: game.pos === 0 }), next))];
   }

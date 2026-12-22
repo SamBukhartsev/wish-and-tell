@@ -164,6 +164,7 @@ export function watchSurveys() {
       if (qs.length) game.qs = qs;
       game.ans = safeAns(data.ans, game.qs.length);
       game.length = game.qs.length; game.pos = game.qs.length; game.done = true;
+      if (game.host?.surprise !== false) game.env = 'sealed'; // the home screen shows the waiting envelope first
       game.remote = { ...game.remote, status: 'answered', at: Date.now() };
       store.saveGame(game);
       replyListeners.forEach((f) => f(game));

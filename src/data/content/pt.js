@@ -77,6 +77,9 @@ export default {
     t14: ["Que pequeno ritual faz a sua manhã?", ["Café feito do jeito certo", "Um bom chá", "Música ou podcast", "Alongar ou caminhar", "Silêncio e um cheiro bom"]],
     t15: ["Que prazer você raramente se permite por parecer demais?", ["Massagem ou spa", "Um restaurante muito bom", "Boa maquiagem, cuidados ou perfume", "Um show ou espetáculo", "Tecnologia nova ou um gadget"]],
     t16: ["O que você sempre leva junto?", ["Celular e fones", "Garrafa de água ou copo térmico", "Caderno e caneta", "Uma câmera", "Algo gostoso no bolso"]],
+    t17: ['O que você quis comprar há pouco tempo, mas deixou para depois?', ['Roupa ou calçado', 'Tecnologia', 'Algo para a casa', 'Um livro ou curso', 'Algo para um hobby']],
+    t18: ['Qual presente mais marcou você?', ['Um feito à mão', 'Uma experiência ou viagem', 'Algo com que eu sonhava', 'Uma surpresa sem motivo', 'Algo com uma história em comum']],
+    t19: ['O que não devem te dar de jeito nenhum?', ['Lembrancinhas e estatuetas', 'Cosméticos e perfume', 'Roupa', 'Doces', 'Dinheiro ou vale-presente']],
 
     w01: ['Um dia livre, zero obrigações. Qual é o plano?', ['Dormir até meio-dia', 'Dar um pulo em outra cidade', 'Criar o dia todo', 'Juntar os amigos', 'Spa e um almoço incrível']],
     w02: ['Você ganha um milhão, mas precisa gastar em uma semana. Primeira compra?', ['Passagens pelo mundo', 'Uma casa', 'Presentes para todos que amo', 'O carro dos sonhos', 'Investir, sem gastar nada']],
@@ -101,6 +104,9 @@ export default {
   },
 
   talk: ['Por que essa?', 'Conte uma história que mostre isso.', 'Sempre foi assim ou é novo?', 'Há um ano a resposta seria a mesma?', 'Quem mais você conhece responderia igual?', 'O que tem por trás disso?'],
+
+// For someone answering alone: instead of the prompts that ask to tell a story.
+  solo: { any: 'Lembre um momento que mostre isso.', b06: 'Lembre como foi.', c06: 'Lembre esse momento em detalhes: onde, quando, o que havia em volta.' },
 
   tags: {
     tr: 'viagens', na: 'natureza', ho: 'casa e aconchego', fo: 'boa comida', cr: 'criar', mu: 'música', bo: 'livros', fi: 'filmes e séries',
@@ -138,6 +144,7 @@ export default {
     t14: ["Café recém-torrado de uma torrefação local ou um moedor manual", "Chá a granel com bule ou infusor", "Um mês de assinatura de música ou audiolivros", "Um tapete de ioga ou roupa esportiva confortável", "Uma vela aromática ou difusor com o cheiro favorito"],
     t15: ["Uma massagem ou um dia de spa", "Um jantar no restaurante que a pessoa já mencionou", "O perfume ou cuidado favorito (descubra o nome com discrição)", "Ingressos para o artista ou espetáculo favorito", "Aquele gadget que a pessoa namora há tempos (confira o modelo)"],
     t16: ["Uma capinha bonita ou um carregador sem fio", "Uma boa garrafa térmica ou copo térmico", "Uma capa de couro para caderno ou uma boa caneta", "Uma alça de câmera, um filtro ou uma impressão da foto da pessoa", "Uma caixa dos doces ou petiscos favoritos"],
+    t17: ['A roupa ou o calçado que ficou para depois (descubra com jeitinho o tamanho e a loja)', 'O aparelho que ficou para depois (confirme o modelo)', 'Aquilo para a casa que está de olho faz tempo (confirme qual)', 'O livro ou curso que ficou para depois (confirme o título)', 'O que falta para o hobby (confirme o que exatamente)'],
   },
   together: {
     tr: ['Uma viagem de improviso para um lugar novo', 'Uma noite planejando a viagem dos sonhos com um mapa', 'Um jantar do país que vocês querem visitar'],

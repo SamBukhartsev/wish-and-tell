@@ -87,6 +87,11 @@ const Q = [
   ['t15', 'taste', 1, ['we', 'fo', 'st we', 'mu fi', 'te']],
   ['t16', 'taste', 1, ['te mu', 'sp na', 'bo cr', 'cr tr', 'fo']],
 
+  // Direct questions: asked near the end of interviews and self sessions (never picked at random).
+  ['t17', 'taste', 1, ['st', 'te', 'ho', 'bo le', 'cr']],
+  ['t18', 'taste', 1, ['!cu', 'tr', '!jo', '!jo', 'me !cl']],
+  ['t19', 'taste', 1, ['', '', '', '', '']], // what not to give: says nothing about interests
+
   ['w01', 'whatif', 1, ['we', 'tr ad', 'cr', 'pe', 'we fo']],
   ['w02', 'whatif', 1, ['tr', 'ho', 'fa !cu', 'ad te', '!se ca']],
   ['w03', 'whatif', 1, ['le me', 'cr le', 'mu st', 'mu me', 'te']],
@@ -148,8 +153,17 @@ export const CLUE_META = {
   t14: [[1, 't'], [1, 't'], [1, 't'], [1, 't'], [1, 't']],
   t15: [[2, 'x'], [2, 'x'], [2, 't'], [2, 'x'], [3, 't']],
   t16: [[1, 't'], [1, 't'], [1, 't'], [1, 't'], [1, 't']],
+  t17: [[2, 't'], [2, 't'], [2, 't'], [1, 't'], [1, 't']],
 };
-export const CLUE_IDS = Object.keys(CLUE_META);
+export const DIRECT_IDS = ['t17', 't18', 't19'];
+export const CLUE_IDS = Object.keys(CLUE_META).filter((id) => !DIRECT_IDS.includes(id));
+
+// Which "please don't give me this" answer (option index of t19) rules out which built-in ideas:
+// 0 souvenirs · 1 cosmetics and perfume · 2 clothes · 3 sweets · 4 money and gift cards.
+export const IDEA_AVOID = { tr: { 0: 4, 1: 0 }, na: { 4: 0 }, ho: { 4: 2 }, fo: { 3: 3 }, we: { 1: 1 }, st: { 0: 2, 2: 1, 3: 4, 4: 2 }, me: { 2: 0 }, an: { 0: 2 } };
+export const CLUE_AVOID = { t11: { 4: 2 }, t12: { 0: 4, 1: 0, 4: 3 }, t14: { 3: 2 }, t15: { 2: 1 }, t16: { 4: 3 }, t17: { 0: 2 } };
+// Ideas worded for the giver ("in their style", "a surprise party"): left out of a person's own wishlist.
+export const SELF_SKIP = { fo: [0], cr: [2], st: [0, 2], le: [0], ca: [1, 3], ga: [0, 1], an: [0, 1, 3], pe: [0, 3], fa: [2], t12: [0], t14: [4], t16: [3, 4] };
 
 // Rough price levels per tier in USD, used only when AI is off.
 export const TIER_USD = { 1: [15, 50], 2: [50, 200], 3: [200, 800] };

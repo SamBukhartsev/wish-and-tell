@@ -85,4 +85,6 @@ export const reflectFor = (v, g, code = cur) => (pickC(code, ['reflect', v]) || 
 export const stepFor = (tag, g, code = cur) => gfx(pickC(code, ['steps', tag]) || '', g);
 export const clarifyList = (code = cur) => pickC(code, ['clarify']) || [];
 export const angles = (code = cur) => pickC(code, ['angles']) || [];
+// The same prompts for someone answering alone: "remember", not "tell".
+export const soloTalk = (id, g, code = cur) => gfx(pickC(code, ['solo', id]) || '', g);
 export const talkGeneric = (g, code = cur) => (pickC(code, ['talk']) || []).map((s) => gfx(s, g));

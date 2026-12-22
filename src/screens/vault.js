@@ -5,7 +5,7 @@ import { topbar, icon, btn, iconBtn, toast, statusBox, errorBox, waitBox } from 
 import { listEditor, toggleInList, inList, listText, shareText, copyListBtn } from '../wishlist.js';
 import * as E from '../engine.js';
 import { CURRENCIES, USD_RATE } from '../data/bank.js';
-import { hashPin, giftsFor, offlineGiftsFor, aiBusy } from '../game.js';
+import { hashPin, giftsFor, giftIdeas, setEnv, aiBusy } from '../game.js';
 import { aiReady } from '../ai/index.js';
 import { printNode } from '../share.js';
 import { go } from '../nav.js';
@@ -22,7 +22,9 @@ function money(v, cur, base, rates, L) {
   try { nf = new Intl.NumberFormat(L, { style: 'currency', currency: cur, maximumFractionDigits: 0 }); } catch { nf = null; }
   const f = (x) => (nf ? nf.format(x) : Math.round(x) + ' ' + cur);
   if (Array.isArray(v)) {
-    const [a, b] = [conv(v[0]), conv(v[1])];
+    // The top price is the budget when it's lower, so it's never rounded up past it.
+    const a = conv(v[0]), b = Math.max(a, cur === base ? (Math.abs(nice(v[1]) - v[1]) < 1e-6 ? nice(v[1]) : Math.floor(v[1])) : conv(v[1]));
+    if (a === b) return '≈ ' + f(a);
     if (nf?.formatRange && a < b) { try { return '≈ ' + nf.formatRange(a, b); } catch { /* fall through */ } }
     return `≈ ${f(a)} – ${f(b)}`;
   }
@@ -67,7 +69,7 @@ export default async function vault(id) {
 
   function ideasView() {
     const ai = game.res?.gifts && !game.res.gifts.auto ? game.res.gifts : null;
-    const data = ai || offlineGiftsFor(game);
+    const data = giftIdeas(game);
     const base = data.currency || E.guessCurrency(game);
     const cur = game.res?.cur || base;
     const rates = game.res?.rates || {};
@@ -119,15 +121,16 @@ export default async function vault(id) {
     const prof = E.profile(game, who.id);
     const happy = E.top(prof.tags, 6).map((x) => tagLabel(x, game.lang));
     if (happy.length) parts.splice(navAt + 1, 0, blk('happy', '😊', 'green', t('env.happy'), 0, h('ul.chips-list', happy.map((x) => h('li', x))), h('p.sub.small', t('env.happy.d'))));
-    const starred = prof.picks.filter((x) => x.star && !x.own).map((x) => ({ q: game.qs[x.q]?.text || '', text: x.text }));
-    const said = [...starred.map((o) => ({ ...o, star: true })), ...(data.own || [])];
-    if (said.length) parts.push(blk('own', '⭐', 'blue', t('env.said'), said.length, h('p.sub.small', t('env.said.d')), h('div', said.map((o) => h('div.qa', h('b', o.q), h('span', (o.star ? '⭐ ' : '') + '«' + o.text + '»'))))));
+    const starred = prof.picks.filter((x) => x.star && !x.own && x.id !== 't19').map((x) => ({ q: game.qs[x.q]?.text || '', text: x.text }));
+    const said = [...starred.map((o) => ({ ...o, star: true })), ...E.ownWords(game, prof)];
+    if (said.length) parts.push(blk('own', '⭐', 'blue', t('env.said'), said.length, h('p.sub.small', t('env.said.d')), h('div', said.map((o) => h('div.qa', h('b', o.q), h('span', (o.star ? '⭐ ' : '') + '«' + o.text + '»'), o.star ? null : addSaid(o.text))))));
     (data.sets || []).forEach((st, k) => { const tot = (st.items || []).reduce((a2, i) => a2 + (+i.price || 0), 0); parts.push(blk('set' + k, '🎁', 'pink', st.title, 0, h('div', (st.items || []).map((i) => ideaRow(i))), tot ? h('div.total', t('vault.total') + ' ' + M(tot)) : null)); });
     if (data.themes?.length) parts.push(h('h3.vault-sec', '🧭 ' + t('vault.general')), h('p.sub.small', t('env.guess.d')));
     (data.themes || []).forEach((th, k) => parts.push(blk('th' + k, '💡', 'violet', th.title, 0, th.why ? h('p.sub.small.clamp2', th.why) : null, h('div', (th.ideas || []).map((i) => ideaRow(i))))));
     paintHidden(); parts.push(hiddenBox);
     if (data.together?.length) parts.push(blk('together', '🫶', 'green', t('vault.together'), 0, h('ul.chips-list', data.together.map((x) => h('li', x.name)))));
-    if (data.avoid?.length) parts.push(blk('avoid', '🚫', 'red', t('vault.avoid'), 0, h('ul.chips-list', data.avoid.map((x) => h('li', x)))));
+    const saidNo = E.avoidOf(game).texts, avoid = [...new Set([...saidNo, ...(data.avoid || [])])];
+    if (avoid.length) parts.push(blk('avoid', '🚫', 'red', saidNo.length ? t('wish.no') : t('vault.avoid'), 0, h('ul.chips-list', avoid.map((x) => h('li', x)))));
     if (data.tips?.length) parts.push(blk('tips', '🔎', 'teal', t('vault.tips'), 0, h('ul.list', data.tips.map((x) => h('li', x)))));
     parts.push(h('p.sub.small.center', t('vault.prices')));
     const answers = h('details.paper', h('summary', { style: { cursor: 'pointer', fontWeight: 600, minHeight: '40px' } }, t('res.answers')), h('div', game.qs.map((q, i) => { const a = E.answerTexts(game, i); return a.length ? h('div.qa', h('b', q.text), h('span', a.join('; '))) : null; })));
@@ -168,7 +171,14 @@ export default async function vault(id) {
     b.dataset.name = i.name;
     return b;
   }
-  function syncPlus() { root.querySelectorAll('.idea-add').forEach((b) => { const on = inList(game, b.dataset.name); b.classList.toggle('on', on); b.replaceChildren(icon(on ? 'check' : 'plus')); }); }
+  // The same for an answer in their own words, as a button with a label.
+  function addSaid(text) {
+    const b = h('button.said-add', { type: 'button', onclick: () => { toggleInList(game, { t: text }); editor?.repaint(); syncPlus(); } });
+    b.dataset.name = text; paintSaid(b);
+    return b;
+  }
+  function paintSaid(b) { const on = inList(game, b.dataset.name); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✓ ' + t('wl.added') : '+ ' + t('wl.togifts'); }
+  function syncPlus() { root.querySelectorAll('.said-add').forEach(paintSaid); root.querySelectorAll('.idea-add').forEach((b) => { const on = inList(game, b.dataset.name); b.classList.toggle('on', on); b.replaceChildren(icon(on ? 'check' : 'plus')); }); }
   async function makeAI(force) {
     busy = true; errMsg = ''; paint();
     try { await giftsFor(game, { force }); } catch (e) { errMsg = e; }
@@ -176,6 +186,7 @@ export default async function vault(id) {
   }
   function paint() {
     const locked = game.mode === 'interview' && game.host?.pin && !unlocked.has(game.id);
+    if (!locked && game.env && game.env !== 'open') game = setEnv(game, 'open');
     root.replaceChildren(topbar(isReply ? t('vault.title.reply', { name: who.name }) : t('vault.title'), { back: `#/result/${game.id}` }), ...(locked ? lockView() : ideasView()));
   }
   paint();

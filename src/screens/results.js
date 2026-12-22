@@ -4,7 +4,7 @@ import { store } from '../store.js';
 import { topbar, icon, btn, toast, chips, sheet, statusBox, errorText, waitBox } from '../ui.js';
 import * as E from '../engine.js';
 import { render as avatarSvg } from '../avatar.js';
-import { ensureAutoResults, aiResults, aiBusy, autoAvatar, addMore, newGame } from '../game.js';
+import { ideaCount, hasEnvelope, setEnv, ensureAutoResults, aiResults, aiBusy, autoAvatar, addMore, newGame } from '../game.js';
 import { aiReady } from '../ai/index.js';
 import { makeLink, packQs, shareLink, qrSvg, storyCard, shareStory, printNode, appUrl } from '../share.js';
 import { go, rerender } from '../nav.js';
@@ -73,16 +73,32 @@ export default async function results(id) {
   const refresh = () => { game = store.game(id); if (game) { paint(); } };
   const aiStatus = () => (aiBusy(game.id) ? statusBox('', t('res.ai.working')) : null);
 
+  // Next to each other, on one phone: first the portrait alone, for the person who answered; then the phone goes back.
+  let ready = false;
+  function handView() {
+    const n = ideaCount(game);
+    return [h('section.paper.stack.handback', h('div.hand-ic', { 'aria-hidden': 'true' }, ready ? '✉️' : '📱'),
+      h('h2', ready ? (n ? t('hand.ready', { c: t('env.count', { n }) }) : t('res.notes')) : t('hand.q')),
+      ready ? btn(t('env.open'), () => go(`#/vault/${game.id}`), 'lamp w', 'lock') : btn(t('hand.yes'), () => { game = setEnv(game, 'sealed'); ready = true; paint(); }, 'lamp w', 'check'),
+      ready ? btn(t('hand.portrait'), () => { ready = false; paint(); }, 'ghost w') : null)];
+  }
+  const handBack = () => { game = setEnv(game, 'hand'); paint(); window.scrollTo(0, 0); };
   function interview() {
     const p = game.players[0];
+    if (game.env === 'hand' || ready) return handView();
+    const n = hasEnvelope(game) ? ideaCount(game) : 0;
+    if (game.env === 'player') {
+      return [portraitCard(game, p.id, { reveal: first, tools: pictureTools(game, p.id, refresh, reroll) }), aiStatus(),
+        btn(t('hand.back'), handBack, 'lamp w', 'swap')];
+    }
     return [
+      // The secret envelope comes first: it's what the host was waiting for.
+      hasEnvelope(game) ? h('button.envelope', { type: 'button', onclick: () => go(`#/vault/${game.id}`) },
+        h('span.env-seal', { 'aria-hidden': 'true' }, '✉️'),
+        h('span.env-txt', h('small', t('env.kicker')), h('b', n ? t('env.count', { n }) : t('res.notes')), h('span', t('env.d'))),
+        h('span.env-tag', '🔒 ' + t('env.only'))) : null,
       portraitCard(game, p.id, { reveal: first, tools: pictureTools(game, p.id, refresh, reroll) }), aiStatus(),
       h('div.row', btn(t('res.more5'), async (e) => { e.currentTarget.disabled = true; await addMore(game, 5); go(`#/play/${game.id}`); }, 'ghost', 'plus'), btn(t('res.pdf'), () => printGame(game, p.id), 'ghost', 'print')),
-      // The secret envelope: the host's own surprise, waiting at the end of the game.
-      game.host?.surprise === false ? null : h('button.envelope', { type: 'button', onclick: () => go(`#/vault/${game.id}`) },
-        h('span.env-seal', { 'aria-hidden': 'true' }, '✉️'),
-        h('span.env-txt', h('small', t('env.kicker')), h('b', t('res.notes')), h('span', t('env.d'))),
-        h('span.env-tag', '🔒 ' + t('env.only'))),
     ];
   }
   function reroll(pid) {
@@ -118,7 +134,8 @@ export default async function results(id) {
       h('section.paper.stack', P.summary && P.summary.trim() !== (game.res.avatar?.[p.id]?.about || '').trim() ? h('p', { style: { fontSize: '18px' } }, P.summary) : null,
         sec(t('self.fills'), P.fills), sec(t('self.values'), P.values), sec(t('self.wants'), P.wants), sec(t('self.strengths'), P.strengths),
         sec(t('self.reflect'), P.reflect), P.step ? h('div.kv', h('h3', t('self.step')), h('p', P.step)) : null),
-      selfList(game),
+      // By link, the person who answers gets their portrait only: a wishlist here would hint at the surprise.
+      game.remote?.role === 'player' ? null : selfList(game),
       game.remote?.role === 'player' ? h('section.paper.stack', h('h3', { style: { fontSize: '21px' } }, t('ask.try.t')), h('p.sub', t('ask.try.d')), btn(t('ask.try'), () => go('#/new/interview'), 'lamp', 'arrowNext')) : null,
     ];
   }
@@ -182,7 +199,9 @@ export default async function results(id) {
     const parts = { interview, self, guess, challenge, reply }[game.mode];
     const body = parts ? await parts() : [];
     const title = { interview: game.players[0].name, self: game.remote ? game.players[0].name : t('mode.self'), guess: t('mode.guess'), challenge: t('mode.challenge'), reply: t('mode.reply') }[game.mode];
-    root.replaceChildren(topbar(title, { back: '#/' }), ...body.flat().filter(Boolean), h('a.btn.link', { href: '#/', style: { justifySelf: 'center' } }, t('home')));
+    // While the other person holds the phone, "back" leads to handing it over, not to the host's home screen.
+    const held = game.mode === 'interview' && game.env === 'player';
+    root.replaceChildren(topbar(title, { back: held ? handBack : '#/' }), ...body.flat().filter(Boolean), held || game.env === 'hand' ? '' : h('a.btn.link', { href: '#/', style: { justifySelf: 'center' } }, t('home')));
     first = false;
   }
   await paint();
@@ -200,11 +219,20 @@ function compareSheet(game, r) {
 // The wishlist: starts from what the answers showed, then it's theirs to edit and send.
 // The person's own wishlist, shared by all their games. This game adds suggestions to it.
 function selfList(game) {
-  const p = game.players[0], P = game.res.portrait || {};
+  const p = game.players[0];
   const prof = E.profile(game, p.id);
-  const ideas = [...new Set([...(P.wish || []), ...prof.picks.filter((x) => x.star).map((x) => x.text), ...E.top(prof.tags, 4).map((x) => tagLabel(x, game.lang))].filter(Boolean).map((x) => x[0].toLocaleUpperCase() + x.slice(1)))].slice(0, 8);
-  // First time: start the list from this game (and any list this game kept before).
-  if (!getList(PERSONAL)) setList(PERSONAL, { items: [...(game.res.list?.items || []), ...ideas.map((x) => ({ t: x }))], no: game.res.list?.no || '', sizes: game.res.list?.sizes || '' });
+  // Suggestions only: nothing gets into the list until it's tapped.
+  const ideas = E.selfIdeas(game, game.lang);
+  // A list kept with the game by older versions moves to the personal one as it was.
+  if (!getList(PERSONAL) && game.res.list?.items?.length) setList(PERSONAL, { items: game.res.list.items, no: game.res.list.no || '', sizes: game.res.list.sizes || '' });
+  // "What you'd rather not get" answers go to the matching field, once per game.
+  const no = E.avoidOf(game).texts;
+  if (no.length && !game.res.noAdded) {
+    const L = getList(PERSONAL) || { items: [], no: '', sizes: '' };
+    const have = (L.no || '').toLowerCase();
+    setList(PERSONAL, { ...L, no: [L.no, ...no.filter((x) => !have.includes(x.toLowerCase()))].filter(Boolean).join(', ').slice(0, 300) });
+    game.res.noAdded = true; store.saveGame(game);
+  }
   const out = h('div.stack');
   const tags = Object.fromEntries(E.top(prof.tags, 6).map((x) => [x, prof.tags[x]]));
   const send = (L) => sendWishlist(L, { name: p.name, g: p.g, lang: game.lang, av: game.res.avatar?.[p.id]?.traits, tags, out, makeLink, qrSvg, shareLink, brand: BRAND.name, holder: PERSONAL });

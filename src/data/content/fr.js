@@ -77,6 +77,9 @@ export default {
     t14: ["Quel petit rituel fait ton matin ?", ["Un café préparé comme il faut", "Un bon thé", "De la musique ou un podcast", "Des étirements ou une marche", "Le calme et une bonne odeur"]],
     t15: ["Quel plaisir t’accordes-tu rarement parce que ça semble trop ?", ["Un massage ou un spa", "Un très bon restaurant", "De bons cosmétiques ou un parfum", "Un concert ou un spectacle", "Un nouvel appareil ou gadget"]],
     t16: ["Qu’as-tu toujours sur toi ?", ["Téléphone et écouteurs", "Une gourde ou un mug isotherme", "Un carnet et un stylo", "Un appareil photo", "Un petit truc à grignoter"]],
+    t17: ['Qu’as-tu voulu acheter récemment, avant de remettre à plus tard ?', ['Des vêtements ou des chaussures', 'Un appareil high-tech', 'Quelque chose pour la maison', 'Un livre ou un cours', 'Quelque chose pour un loisir']],
+    t18: ['Quel cadeau t’a le plus marqué{|e|(e)} ?', ['Un cadeau fait main', 'Une expérience ou un voyage', 'Un objet dont je rêvais', 'Une surprise sans raison', 'Quelque chose lié à une histoire commune']],
+    t19: ['Qu’est-ce qu’il ne faut surtout pas t’offrir ?', ['Des souvenirs et bibelots', 'Des cosmétiques et du parfum', 'Des vêtements', 'Des sucreries', 'De l’argent ou une carte cadeau']],
 
     w01: ['Une journée libre, zéro obligation. Au programme ?', ['Dormir jusqu’à midi', 'Partir dans une autre ville', 'Créer toute la journée', 'Réunir les amis', 'Spa et bon déjeuner']],
     w02: ['Tu reçois un million, à dépenser en une semaine. Premier achat ?', ['Un tour du monde', 'Une maison', 'Gâter tous mes proches', 'La voiture de rêve', 'Tout placer, ne rien dépenser']],
@@ -101,6 +104,9 @@ export default {
   },
 
   talk: ['Pourquoi celle-ci ?', 'Raconte une histoire qui le montre.', 'Ça a toujours été comme ça, ou c’est nouveau ?', 'La réponse aurait-elle été la même il y a un an ?', 'Qui d’autre répondrait pareil ?', 'Qu’y a-t-il derrière ?'],
+
+// For someone answering alone: instead of the prompts that ask to tell a story.
+  solo: { any: 'Repense à un moment qui le montre.', b06: 'Repense à comment c’était.', c06: 'Repense à ce moment en détail : où, quand, ce qu’il y avait autour.' },
 
   tags: {
     tr: 'les voyages', na: 'la nature', ho: 'la maison et le cocooning', fo: 'la bonne cuisine', cr: 'la création', mu: 'la musique', bo: 'les livres', fi: 'le cinéma et les séries',
@@ -138,6 +144,7 @@ export default {
     t14: ["Du café fraîchement torréfié d’un torréfacteur local ou un moulin manuel", "Du thé en vrac avec une théière ou un infuseur", "Un mois d’abonnement musique ou livres audio", "Un tapis de yoga ou une tenue de sport confortable", "Une bougie parfumée ou un diffuseur à son parfum préféré"],
     t15: ["Un massage ou une journée spa", "Un dîner dans le restaurant dont il ou elle a parlé", "Son parfum ou ses soins préférés (trouve le nom discrètement)", "Des billets pour son artiste ou spectacle préféré", "Le gadget qu’il ou elle regarde depuis longtemps (vérifie le modèle)"],
     t16: ["Une jolie coque ou un chargeur sans fil", "Une bonne gourde ou un mug isotherme", "Une couverture de carnet en cuir ou un beau stylo", "Une sangle d’appareil, un filtre ou un tirage de sa photo", "Une boîte de ses douceurs ou snacks préférés"],
+    t17: ['Les vêtements ou chaussures remis à plus tard (vérifie discrètement la taille et le magasin)', 'L’appareil remis à plus tard (vérifie le modèle exact)', 'L’objet pour la maison repéré depuis longtemps (vérifie lequel)', 'Le livre ou le cours remis à plus tard (vérifie le titre)', 'Ce qui manque pour son loisir (vérifie quoi exactement)'],
   },
   together: {
     tr: ['Une escapade spontanée vers l’inconnu', 'Une soirée à planifier le voyage de rêve', 'Un dîner du pays où vous rêvez d’aller'],

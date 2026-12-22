@@ -77,6 +77,9 @@ export default {
     t14: ["Sabahını hangi küçük ritüel güzelleştirir?", ["Tam kıvamında kahve", "Güzel bir çay", "Müzik ya da podcast", "Esneme ya da yürüyüş", "Sessizlik ve güzel bir koku"]],
     t15: ["Fazla geldiği için kendine nadiren izin verdiğin keyif ne?", ["Masaj ya da spa", "Gerçekten iyi bir restoran", "İyi kozmetik ya da parfüm", "Konser ya da gösteri", "Yeni teknoloji ya da bir alet"]],
     t16: ["Yanında hep ne taşırsın?", ["Telefon ve kulaklık", "Su şişesi ya da termos bardak", "Defter ve kalem", "Fotoğraf makinesi", "Cebimde atıştırmalık"]],
+    t17: ['Son zamanlarda neyi almak isteyip erteledin?', ['Kıyafet ya da ayakkabı', 'Teknolojik bir alet', 'Ev için bir şey', 'Kitap ya da kurs', 'Hobim için bir şey']],
+    t18: ['En çok hangi hediye aklında kaldı?', ['El yapımı bir hediye', 'Bir deneyim ya da gezi', 'Hayalini kurduğum bir şey', 'Sebepsiz bir sürpriz', 'Ortak bir hikâyesi olan bir şey']],
+    t19: ['Sana kesinlikle ne hediye edilmemeli?', ['Hediyelik eşya ve biblolar', 'Kozmetik ve parfüm', 'Kıyafet', 'Tatlı ve şeker', 'Para ya da hediye kartı']],
 
     w01: ['Tamamen boş bir gün, hiçbir sorumluluk yok. Plan ne?', ['Öğlene kadar uyumak', 'Başka bir şehre kaçmak', 'Gün boyu bir şeyler üretmek', 'Arkadaşları toplamak', 'Spa ve harika bir öğle yemeği']],
     w02: ['Bir milyon kazandın ama bir haftada harcaman gerek. İlk alışveriş?', ['Dünya turu biletleri', 'Bir ev', 'Sevdiğim herkese hediyeler', 'Hayalimdeki araba', 'Yatırım, hiç harcamamak']],
@@ -101,6 +104,9 @@ export default {
   },
 
   talk: ['Neden bu?', 'Bunu gösteren bir hikâye anlat.', 'Hep böyle miydi, yoksa yeni mi?', 'Bir yıl önce de aynı cevabı verir miydin?', 'Tanıdıklarından başka kim aynı cevabı verirdi?', 'Bunun arkasında ne var?'],
+
+// For someone answering alone: instead of the prompts that ask to tell a story.
+  solo: { any: 'Bunu gösteren bir anı hatırla.', b06: 'Nasıl olduğunu hatırla.', c06: 'O anı ayrıntılarıyla hatırla: nerede, ne zaman, etrafta ne vardı.' },
 
   tags: {
     tr: 'seyahat', na: 'doğa', ho: 'ev ve sıcaklık', fo: 'güzel yemek', cr: 'üretmek', mu: 'müzik', bo: 'kitaplar', fi: 'film ve diziler',
@@ -138,6 +144,7 @@ export default {
     t14: ["Yerel bir kavurucudan taze çekirdek ya da el değirmeni", "Demlik ya da süzgeçle dökme çay", "Bir aylık müzik ya da sesli kitap aboneliği", "Yoga matı ya da rahat spor kıyafeti", "Sevdiği kokuda mum ya da oda kokusu"],
     t15: ["Masaj ya da spa günü", "Daha önce bahsettiği restoranda akşam yemeği", "Sevdiği parfüm ya da bakım ürünü (adını sessizce öğren)", "Sevdiği sanatçı ya da gösteri için bilet", "Uzun zamandır baktığı alet (modeli kontrol et)"],
     t16: ["Güzel bir telefon kılıfı ya da kablosuz şarj", "İyi bir termos şişe ya da bardak", "Deri defter kabı ya da kaliteli bir kalem", "Kamera askısı, lens filtresi ya da kendi fotoğrafının baskısı", "En sevdiği tatlı ya da atıştırmalıklardan bir kutu"],
+    t17: ['Almayı ertelediği kıyafet ya da ayakkabı (bedeni ve mağazayı çaktırmadan öğren)', 'Almayı ertelediği alet (tam modeli öğren)', 'Ev için uzun zamandır gözüne kestirdiği şey (hangisi olduğunu öğren)', 'Ertelediği kitap ya da kurs (adını öğren)', 'Hobisi için eksik olan şey (tam olarak ne olduğunu öğren)'],
   },
   together: {
     tr: ['Yeni bir yere plansız bir kaçamak', 'Haritayla hayal seyahatini planladığınız bir akşam', 'Gitmek istediğiniz ülkenin yemekleri'],

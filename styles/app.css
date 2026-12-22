@@ -191,6 +191,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gm .thumb{grid-row:1/3;width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--surface-2)}
 .gm .thumb svg{width:100%;height:100%;display:block}
 .gm b{font-weight:600;font-size:var(--t-m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm b,.gm small{grid-column:2;min-width:0}
 .gm small{color:var(--muted);font-size:var(--t-xs)}
 .gm .st{grid-row:1/3;grid-column:3;color:var(--accent-ink);font-weight:600;font-size:var(--t-s)}
 .note-card{display:flex;gap:var(--s3);align-items:center;padding:14px var(--s4);border-radius:var(--r);background:transparent;color:var(--fg-on-bg);border:1.5px dashed var(--border-on-bg);width:100%;text-align:start;transition:background var(--d-fast)}
@@ -534,7 +535,7 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 .note-card .blk-ic{display:grid;place-items:center;margin-top:0;font-size:22px;line-height:1;color:inherit}
 .sugg{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sugg small{width:100%;color:var(--muted);font-size:var(--t-s)}
-.sugg-chip{border:0;border-radius:999px;padding:8px 14px;min-height:38px;font:600 14px/1.2 inherit;color:var(--fg);background:color-mix(in oklch,var(--accent) 18%,var(--surface));cursor:pointer}
+.sugg-chip{border:0;border-radius:19px;text-align:start;padding:8px 14px;min-height:38px;font:600 14px/1.2 inherit;color:var(--fg);background:color-mix(in oklch,var(--accent) 18%,var(--surface));cursor:pointer}
 @media (min-width:900px){.home .wl-card{grid-column:1/-1}}
 
 .kinds{display:grid;gap:10px}
@@ -543,6 +544,13 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 .kind b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:var(--t-m)}
 .kind span:not(.kind-e):not(.badge){color:var(--muted);font-size:var(--t-s)}
 .kind[aria-pressed=true]{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.said-add{justify-self:start;border:0;border-radius:999px;padding:8px 14px;min-height:38px;margin-top:4px;font:600 14px/1.2 inherit;font-family:inherit;color:var(--fg);background:color-mix(in oklch,var(--accent) 18%,var(--surface));cursor:pointer}
+.said-add.on{color:var(--accent-fg,#24131C);background:var(--accent)}
+.gm-gifts{display:block;margin:6px 0 4px auto;margin-inline:auto 0;border:0;border-radius:999px;padding:8px 14px;min-height:40px;font:inherit;font-weight:600;font-size:var(--t-s);color:var(--fg);background:color-mix(in oklch,var(--accent) 22%,var(--surface));cursor:pointer}
+.handback{gap:var(--s4);text-align:center;justify-items:center;padding-block:36px}
+.hand-ic{font-size:56px;line-height:1}
+.after-note{margin:0}
+.env-wait{padding:14px 18px}
 .mission{border-radius:var(--r-l,16px);padding:16px;display:grid;gap:8px}
 .mission p{margin:0}
 @media (min-width:600px){.kinds{grid-template-columns:1fr 1fr}}

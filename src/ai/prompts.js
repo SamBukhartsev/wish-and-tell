@@ -75,7 +75,7 @@ ${history(game, lang)}
 - Там, где в ответах виден сильный интерес, задай уточняющий вопрос: что именно, в каком виде, как он это любит.${self ? '' : '\n- Минимум 2 вопроса из 5 — на конкретику, чтобы ответ называл вещь, место, вкус или имя: что дома просит замены, какой автор, сериал, артист или блогер сейчас нравится, что хочется попробовать, какое удовольствие себе не позволяет, куда рядом давно хочется сходить. Варианты ответа тоже конкретные (виды вещей и занятий), а не настроения.'}
 - Вопрос до 18 слов, на «ты». ${genderRule(game, lang)} Ровно 5 вариантов ответа, каждый до 8 слов, разные, честные, без шуточных пустышек. Варианты должны подходить для выбора нескольких сразу.
 ${focus}- К каждому варианту добавь 0–2 тега интересов из списка (код=смысл): ${tagList(lang)}.
-- В поле "talk" — короткая подсказка для обсуждения, до 12 слов.
+- В поле "talk" — ${self ? 'короткая подсказка для размышления наедине с собой («вспомни…», «подумай…», но не «расскажи»)' : 'короткая подсказка для обсуждения'}, до 12 слов.
 - Всё на русском.
 ${JSON_ONLY(lang)}: ${QSHAPE}`,
     };
@@ -94,7 +94,7 @@ Rules:
 - Where the answers show a strong interest, ask a follow-up: what exactly, in what form, how they like it.${self ? '' : '\n- At least 2 of 5 questions dig for specifics, so the answer names a thing, place, taste or name: what at home needs replacing, which author, series, artist or creator they like right now, what they want to try, which pleasure they deny themselves, where nearby they have long wanted to go. The options are specific too (kinds of things and activities), not moods.'}
 - Question up to 18 words, addressing the player as "you" (informal). ${genderRule(game, lang)} Exactly 5 answer options, each up to 8 words, distinct and honest, no joke fillers. Options must work for choosing several at once.
 ${focus}- Add 0–2 interest tags to each option from this list (code=meaning): ${tagList(lang)}.
-- "talk": a short discussion prompt, up to 12 words.
+- "talk": ${self ? 'a short prompt to reflect on alone (think, remember — never "tell")' : 'a short discussion prompt'}, up to 12 words.
 - Write everything in ${langName(lang)}.
 ${JSON_ONLY(lang)}: ${QSHAPE}`,
   };
@@ -113,7 +113,7 @@ export function gifts(game, lang, currency, pid) {
 ${history(game, lang, p.id)}
 
 Близкий человек и так знает общий характер игрока, поэтому главное — КОНКРЕТИКА.
-1. "concrete": 8–12 конкретных подарков, каждый вытекает из определённого ответа (особенно из своих слов игрока и ответов со ★). Называй предмет так, чтобы его можно было найти в магазине: вид, материал, формат, а если из ответов понятно — автор, жанр, бренд, модель, место. Плохо: «книга», «что-то для уюта», «сертификат». Хорошо: «керамическая турка ручной работы на 2 чашки», «абонемент на 4 занятия на скалодроме». В "from" — дословно ответ, на который опираешься. В "note" — что проверить или где искать.
+1. "concrete": 8–12 конкретных подарков, каждый вытекает из определённого ответа (особенно из своих слов игрока и ответов со ★). Называй предмет так, чтобы его можно было найти в магазине: вид, материал, формат, а если из ответов понятно — автор, жанр, бренд, модель, место. Плохо: «книга», «что-то для уюта», «сертификат». Хорошо: «керамическая турка ручной работы на 2 чашки», «абонемент на 4 занятия на скалодроме». В "from" — дословно ответ, на который опираешься. В "note" — что проверить или где искать. Если указан бюджет, ни одна идея не дороже его. Не предлагай то, что игрок просил не дарить, и ничего похожего.
 2. "themes": 3–4 общих направления (тема, на что опирается, 3–4 идеи в каждой) — на случай, если конкретное не подойдёт.
 Цены примерные, числом, в валюте ${currency} (код ISO 4217 — в поле currency), реалистичные для места, где живёт игрок. Смешивай вещи, впечатления и то, что ведущий может сделать сам. Собери 3 готовых набора по 3–4 подарка из конкретных идей, каждый в пределах бюджета. Добавь 3–4 идеи, как провести время вместе, то, чего лучше не дарить, если это видно из ответов, и в "tips" — что именно тихонько уточнить, чтобы не ошибиться (размер, модель, что уже есть).
 Всё на русском. ${JSON_ONLY(lang)}:
@@ -128,7 +128,7 @@ The player's answers (several options separated by ";", ★ = marked important):
 ${history(game, lang, p.id)}
 
 Someone close already knows the player's general character, so what matters is SPECIFICS.
-1. "concrete": 8–12 specific gifts, each following from a particular answer (especially the player's own words and ★ answers). Name the item so it can be found in a shop: kind, material, format, and when the answers allow it, the author, genre, brand, model or place. Bad: "a book", "something cosy", "a gift card". Good: "a handmade ceramic coffee pot for two cups", "a 4-session climbing gym pass". In "from" quote the exact answer it rests on. In "note" say what to check or where to look.
+1. "concrete": 8–12 specific gifts, each following from a particular answer (especially the player's own words and ★ answers). Name the item so it can be found in a shop: kind, material, format, and when the answers allow it, the author, genre, brand, model or place. Bad: "a book", "something cosy", "a gift card". Good: "a handmade ceramic coffee pot for two cups", "a 4-session climbing gym pass". In "from" quote the exact answer it rests on. In "note" say what to check or where to look. When a budget is given, no single idea costs more than it. Do not suggest what the player asked not to get, or anything close to it.
 2. "themes": 3–4 general directions (topic, what it rests on, 3–4 ideas each), in case the specific ones don't fit.
 Prices approximate, as numbers, in ${currency} (ISO 4217 code in "currency"), realistic for where the player lives. Mix things, experiences and things the host can make. Build 3 ready sets of 3–4 gifts from the specific ideas, each within the budget. Add 3–4 ideas for spending time together, what to avoid giving if the answers show it, and in "tips" exactly what to quietly find out to get it right (size, model, what they already have).
 Write everything in ${langName(lang)}. ${JSON_ONLY(lang)}:
@@ -184,7 +184,7 @@ ${history(game, lang)}
 Составь тёплый портрет по ответам, на «ты». ${genderRule(game, lang)} И собери персонажа: выбери по одному значению из каждого списка (только из списка):
 ${TRAITS()}
 Всё на русском. ${JSON_ONLY(lang)}:
-{"summary":"3–4 предложения","fills":["что наполняет энергией","…","…"],"values":["что для тебя важно","…","…"],"wants":["чего хочется больше","…"],"strengths":["сильная сторона","…","…"],"reflect":["вопрос для размышления","…","…"],"step":"один маленький шаг на этой неделе","wish":["что могло бы порадовать, для подсказки близким","…","…","…"],"title":"образ из 2–4 слов","about":"2 тёплых предложения",${TRAIT_SHAPE}}`,
+{"summary":"3–4 предложения","fills":["что наполняет энергией","…","…"],"values":["что для тебя важно","…","…"],"wants":["чего хочется больше","…"],"strengths":["сильная сторона","…","…"],"reflect":["вопрос для размышления","…","…"],"step":"один маленький шаг на этой неделе","wish":["конкретная вещь или впечатление, которое можно подарить (не общее слово и не название интереса; учти, что дарить просили не надо)","…","…","…"],"title":"образ из 2–4 слов","about":"2 тёплых предложения",${TRAIT_SHAPE}}`,
     };
   }
   return {
@@ -197,7 +197,7 @@ ${history(game, lang)}
 Write a warm portrait from the answers, addressing them as "you". ${genderRule(game, lang)} Also build their character: pick one value from each list (only from the list):
 ${TRAITS()}
 Write the texts in ${langName(lang)}. ${JSON_ONLY(lang)}:
-{"summary":"3–4 sentences","fills":["what fills you with energy","…","…"],"values":["what matters to you","…","…"],"wants":["what you want more of","…"],"strengths":["a strength","…","…"],"reflect":["a question to reflect on","…","…"],"step":"one small step this week","wish":["what could make you happy, as a hint for loved ones","…","…","…"],"title":"an image of 2–4 words","about":"2 warm sentences",${TRAIT_SHAPE}}`,
+{"summary":"3–4 sentences","fills":["what fills you with energy","…","…"],"values":["what matters to you","…","…"],"wants":["what you want more of","…"],"strengths":["a strength","…","…"],"reflect":["a question to reflect on","…","…"],"step":"one small step this week","wish":["a specific thing or experience that could be given (not a general word or an interest; respect what they asked not to get)","…","…","…"],"title":"an image of 2–4 words","about":"2 warm sentences",${TRAIT_SHAPE}}`,
   };
 }
 

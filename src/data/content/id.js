@@ -77,6 +77,9 @@ export default {
     t14: ["Ritual kecil apa yang membuat pagimu?", ["Kopi yang diseduh pas", "Teh yang enak", "Musik atau podcast", "Peregangan atau jalan kaki", "Hening dan aroma yang enak"]],
     t15: ["Kesenangan apa yang jarang kamu izinkan karena terasa berlebihan?", ["Pijat atau spa", "Restoran yang benar-benar enak", "Kosmetik bagus atau parfum", "Konser atau pertunjukan", "Teknologi baru atau gadget"]],
     t16: ["Apa yang selalu kamu bawa?", ["Ponsel dan headphone", "Botol minum atau tumbler", "Buku catatan dan pena", "Kamera", "Camilan di saku"]],
+    t17: ['Apa yang belum lama ini ingin kamu beli tapi ditunda?', ['Pakaian atau sepatu', 'Gawai', 'Sesuatu untuk rumah', 'Buku atau kursus', 'Sesuatu untuk hobi']],
+    t18: ['Hadiah apa yang paling kamu ingat?', ['Buatan tangan', 'Pengalaman atau perjalanan', 'Barang yang kuimpikan', 'Kejutan tanpa alasan', 'Sesuatu dengan cerita bersama']],
+    t19: ['Apa yang sebaiknya jangan pernah dihadiahkan padamu?', ['Suvenir dan patung kecil', 'Kosmetik dan parfum', 'Pakaian', 'Makanan manis', 'Uang atau kartu hadiah']],
 
     w01: ['Satu hari bebas, tanpa kewajiban. Apa rencananya?', ['Tidur sampai siang', 'Mampir ke kota lain', 'Berkarya seharian', 'Mengumpulkan teman', 'Spa dan makan siang mewah']],
     w02: ['Kamu dapat satu miliar, tapi harus habis dalam seminggu. Belanja pertama?', ['Tiket keliling dunia', 'Rumah', 'Hadiah untuk semua orang tersayang', 'Mobil impian', 'Investasi, tidak dibelanjakan']],
@@ -101,6 +104,9 @@ export default {
   },
 
   talk: ['Kenapa yang itu?', 'Ceritakan kisah yang menggambarkannya.', 'Dari dulu begitu, atau baru-baru ini?', 'Setahun lalu jawabannya akan sama?', 'Siapa lagi yang kamu kenal akan menjawab sama?', 'Ada apa di baliknya?'],
+
+// For someone answering alone: instead of the prompts that ask to tell a story.
+  solo: { any: 'Ingat satu momen yang menggambarkannya.', b06: 'Ingat bagaimana kejadiannya.', c06: 'Ingat momen itu dengan detail: di mana, kapan, ada apa di sekitar.' },
 
   tags: {
     tr: 'jalan-jalan', na: 'alam', ho: 'rumah dan kenyamanan', fo: 'makanan enak', cr: 'berkarya', mu: 'musik', bo: 'buku', fi: 'film dan serial',
@@ -138,6 +144,7 @@ export default {
     t14: ["Biji kopi sangrai segar dari roastery lokal atau penggiling manual", "Teh daun dengan teko atau saringan", "Langganan musik atau buku audio sebulan", "Matras yoga atau baju olahraga nyaman", "Lilin aroma atau diffuser dengan wangi favoritnya"],
     t15: ["Pijat atau sehari di spa", "Makan malam di restoran yang pernah disebutnya", "Parfum atau perawatan favoritnya (cari tahu namanya diam-diam)", "Tiket artis atau pertunjukan favoritnya", "Gadget yang sudah lama diincarnya (pastikan modelnya)"],
     t16: ["Casing ponsel cantik atau pengisi daya nirkabel", "Botol atau tumbler termos yang bagus", "Sampul kulit buku catatan atau pena berkualitas", "Tali kamera, filter lensa, atau cetakan fotonya", "Sekotak manisan atau camilan favoritnya"],
+    t17: ['Pakaian atau sepatu yang batal ia beli (cari tahu diam-diam ukuran dan tokonya)', 'Gawai yang batal ia beli (pastikan modelnya)', 'Barang untuk rumah yang lama ia incar (pastikan yang mana)', 'Buku atau kursus yang ia tunda (pastikan judulnya)', 'Yang masih kurang untuk hobinya (pastikan apa tepatnya)'],
   },
   together: {
     tr: ['Perjalanan dadakan ke tempat baru', 'Malam merencanakan perjalanan impian dengan peta', 'Makan malam khas negara yang ingin kalian datangi'],

@@ -77,6 +77,9 @@ export default {
     t14: ["Nghi thức nhỏ nào làm nên buổi sáng của bạn?", ["Cà phê pha đúng điệu", "Một ấm trà ngon", "Nhạc hoặc podcast", "Giãn cơ hoặc đi bộ", "Yên tĩnh và mùi hương dễ chịu"]],
     t15: ["Niềm vui nào bạn hiếm khi cho phép mình vì thấy quá xa xỉ?", ["Mát-xa hoặc spa", "Một nhà hàng thật ngon", "Mỹ phẩm tốt hoặc nước hoa", "Buổi hòa nhạc hoặc biểu diễn", "Đồ công nghệ mới"]],
     t16: ["Bạn luôn mang theo thứ gì?", ["Điện thoại và tai nghe", "Bình nước hoặc ly giữ nhiệt", "Sổ và bút", "Máy ảnh", "Chút đồ ăn vặt trong túi"]],
+    t17: ['Gần đây bạn muốn mua gì nhưng lại hoãn?', ['Quần áo hoặc giày', 'Đồ công nghệ', 'Đồ cho nhà cửa', 'Sách hoặc khóa học', 'Đồ cho sở thích']],
+    t18: ['Món quà nào bạn nhớ nhất?', ['Quà tự tay làm', 'Một trải nghiệm hoặc chuyến đi', 'Món đồ mình từng mơ ước', 'Bất ngờ không cần lý do', 'Thứ gắn với kỷ niệm chung']],
+    t19: ['Điều gì chắc chắn không nên tặng bạn?', ['Đồ lưu niệm và tượng nhỏ', 'Mỹ phẩm và nước hoa', 'Quần áo', 'Đồ ngọt', 'Tiền hoặc thẻ quà tặng']],
 
     w01: ['Một ngày tự do, không việc gì phải làm. Kế hoạch là gì?', ['Ngủ đến trưa', 'Ghé một thành phố khác', 'Sáng tạo cả ngày', 'Rủ bạn bè tụ tập', 'Spa và một bữa trưa thật ngon']],
     w02: ['Bạn nhận được một tỷ, nhưng phải tiêu hết trong một tuần. Món đầu tiên?', ['Vé đi vòng quanh thế giới', 'Một căn nhà', 'Quà cho tất cả người mình thương', 'Chiếc xe mơ ước', 'Đầu tư, không tiêu đồng nào']],
@@ -101,6 +104,9 @@ export default {
   },
 
   talk: ['Sao lại chọn cái đó?', 'Kể một câu chuyện cho thấy điều đó.', 'Lúc nào cũng vậy hay mới gần đây?', 'Một năm trước bạn có trả lời giống vậy không?', 'Ai khác mà bạn biết sẽ trả lời giống vậy?', 'Đằng sau điều đó là gì?'],
+
+// For someone answering alone: instead of the prompts that ask to tell a story.
+  solo: { any: 'Nhớ lại một khoảnh khắc cho thấy điều đó.', b06: 'Nhớ lại chuyện đó đã diễn ra thế nào.', c06: 'Nhớ lại khoảnh khắc đó thật kỹ: ở đâu, khi nào, xung quanh có gì.' },
 
   tags: {
     tr: 'du lịch', na: 'thiên nhiên', ho: 'nhà và sự ấm cúng', fo: 'đồ ăn ngon', cr: 'sáng tạo', mu: 'âm nhạc', bo: 'sách', fi: 'phim ảnh',
@@ -138,6 +144,7 @@ export default {
     t14: ["Cà phê rang mới từ xưởng rang địa phương hoặc cối xay tay", "Trà lá kèm ấm hoặc lưới lọc", "Một tháng gói nghe nhạc hoặc sách nói", "Thảm yoga hoặc đồ tập thoải mái", "Nến thơm hoặc máy khuếch tán mùi yêu thích"],
     t15: ["Một buổi mát-xa hoặc ngày spa", "Bữa tối ở nhà hàng họ từng nhắc", "Nước hoa hoặc đồ dưỡng yêu thích (lặng lẽ hỏi tên)", "Vé xem nghệ sĩ hoặc buổi diễn yêu thích", "Món đồ công nghệ họ ngắm mãi (kiểm tra đúng mẫu)"],
     t16: ["Ốp điện thoại đẹp hoặc sạc không dây", "Bình hoặc ly giữ nhiệt tốt", "Bìa da cho sổ hoặc cây bút tốt", "Dây đeo máy ảnh, kính lọc hoặc bản in ảnh của họ", "Một hộp bánh kẹo hoặc đồ ăn vặt yêu thích"],
+    t17: ['Quần áo hoặc giày mà họ hoãn mua (khéo hỏi cỡ và cửa hàng)', 'Món đồ công nghệ mà họ hoãn mua (hỏi rõ mẫu)', 'Món đồ cho nhà mà họ để ý từ lâu (hỏi rõ món nào)', 'Cuốn sách hoặc khóa học mà họ hoãn (hỏi rõ tên)', 'Thứ còn thiếu cho sở thích của họ (hỏi rõ là gì)'],
   },
   together: {
     tr: ['Một chuyến đi ngẫu hứng tới nơi mới', 'Một buổi tối lên kế hoạch chuyến đi mơ ước với bản đồ', 'Bữa tối món ăn của đất nước muốn đến'],

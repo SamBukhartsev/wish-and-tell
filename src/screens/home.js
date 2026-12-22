@@ -5,8 +5,9 @@ import { icon, iconBtn, menuSheet, confirmSheet, sheet, btn, langPill, toast } f
 import { syncAvailable, syncState, signIn, signOut, onSync } from '../sync.js';
 import { render as avatarSvg, baseFigure } from '../avatar.js';
 import { aiReady } from '../ai/index.js';
+import { hasEnvelope, setEnv } from '../game.js';
 import { answeredCount, guessScore, bankQuestion } from '../engine.js';
-import { QUESTIONS } from '../data/bank.js';
+import { QUESTIONS, DIRECT_IDS } from '../data/bank.js';
 import { go } from '../nav.js';
 import { changeLang } from '../lang.js';
 import { BRAND, MARK } from '../brand.js';
@@ -15,7 +16,7 @@ import { BRAND, MARK } from '../brand.js';
 const POSTMARK = `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="30" stroke-width="2.5"/><circle cx="50" cy="50" r="23" stroke-width="1.2"/><path d="M50 37v13l9 6" stroke-width="2.5" stroke-linecap="round"/><path d="M78 30c6 4 12 4 18 0M78 42c6 4 12 4 18 0M78 54c6 4 12 4 18 0M78 66c6 4 12 4 18 0" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 // Today's question: the same for everyone on a given day, taken from the light and personal decks.
-const DAILY = QUESTIONS.filter((q) => q.depth <= 2 && q.deck !== 'team');
+const DAILY = QUESTIONS.filter((q) => q.depth <= 2 && q.deck !== 'team' && !DIRECT_IDS.includes(q.id));
 function todaysQuestion() {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   const q = DAILY.length ? bankQuestion(DAILY[day % DAILY.length].id, 'n', lang()) : null;
@@ -71,14 +72,21 @@ export default function home() {
   const wishBtn = h('button.note-card.wl-card', { type: 'button', onclick: () => go('#/wishlist') }, h('span.blk-ic', { 'aria-hidden': 'true' }, '📝'), h('div', h('b', t('wl.title.self') + (wl ? ` · ${wl}` : '')), h('span', wl ? t('wl.home.d') : t('wl.home.empty'))));
   const list = h('div.games', games.slice(0, 30).map((g) => {
     const { names, sub } = gameLine(g);
-    return h('div', { style: { position: 'relative' } },
+    return h('div', h('div', { style: { position: 'relative' } },
       h('button.gm', { type: 'button', onclick: () => openGame(g), style: { paddingInlineEnd: '56px' } }, gameThumb(g), h('b', names), h('small', sub)),
-      moreBtn(g, names));
+      moreBtn(g, names)),
+      hasEnvelope(g) && (!g.env || g.env === 'open') ? h('button.gm-gifts', { type: 'button', onclick: () => go(`#/vault/${g.id}`) }, '🎁 ' + t('home.gifts')) : null);
   }));
   const active = games.find((g) => !g.done && answeredCount(g) > 0 && g.mode !== 'reply' && !g.remote);
+  // Envelopes nobody has opened yet stand first, above everything else.
+  const waiting = games.filter((g) => hasEnvelope(g) && g.env && g.env !== 'open').slice(0, 3).map((g) => h('button.envelope.env-wait', { type: 'button', onclick: () => {
+    if (g.env === 'sealed') { go(`#/vault/${g.id}`); return; }
+    setEnv(g, 'hand'); go(`#/result/${g.id}`);
+  } }, h('span.env-seal', { 'aria-hidden': 'true' }, '✉️'), h('span.env-txt', h('b', t('home.envelope', { name: g.players[0].name })), h('span', t('env.open')))));
   return {
     node: h('div.screen.home',
       h('header.top', iconBtn('gear', t('settings.title'), () => go('#/settings')), langPill(changeLang), h('span.grow'), iconBtn('cards', t('decks.title'), () => go('#/decks')), accountBtn()),
+      ...waiting,
       hero(),
       active ? h('button.note-card', { type: 'button', onclick: () => openGame(active) }, icon('arrowNext', 'flip'), h('div', h('b', t('home.continue', { name: gameLine(active).names })), h('span', t('home.progress', { a: answeredCount(active), b: active.qs.length })))) : null,
       modes, wishBtn,

@@ -5,6 +5,7 @@ import { topbar, chips, field, input, btn, toast } from '../ui.js';
 import { DECKS } from '../data/bank.js';
 import { RELS, LENGTHS } from '../engine.js';
 import { newGame, hashPin } from '../game.js';
+import { aiReady } from '../ai/index.js';
 import { go } from '../nav.js';
 import { syncAvailable, syncState, ensureAuth, createSurvey } from '../sync.js';
 
@@ -99,8 +100,12 @@ export default function setup(mode, query = '') {
   };
   // Two kinds of game: a secret surprise (the envelope with gift ideas is the host's) or just getting to know each other.
   const mission = h('section.blk.mission', { 'data-tone': 'amber' }, h('header.blk-h', h('span.blk-ic', { 'aria-hidden': 'true' }, '🕵️'), h('h3', t('mission.title'))), h('p', t('mission.text')), h('p.sub.small', '🤫 ' + t('mission.player')));
-  const ideasBox = h('details.more', { open: true }, h('summary', t('setup.forideas')), h('div', field(t('setup.occasion'), occ), field(t('setup.budget'), bud), field(t('setup.skills'), skills)));
-  const paintKind = () => { mission.hidden = !s.surprise; ideasBox.hidden = !s.surprise; paintHow(); };
+  // Everything that has a sensible default folds away. Age and occasion only steer the AI, so without it they aren't asked.
+  const ai = aiReady();
+  const forIdeas = [ai ? field(t('setup.occasion'), occ) : null, field(t('setup.budget'), bud), field(t('setup.skills'), skills)].filter(Boolean);
+  const moreBox = h('details.more', h('summary', t('setup.more')), h('div', ai ? field(t('setup.age'), age) : null, field(t('setup.city'), city), ...forIdeas, field(t('setup.length'), lenChips), field(t('setup.deck'), deckBox)));
+  const after = h('p.sub.small.after-note', '✉️ ' + t('setup.after'));
+  const paintKind = () => { mission.hidden = !s.surprise; after.hidden = !s.surprise; forIdeas.forEach((x) => { x.hidden = !s.surprise; }); paintHow(); };
   const kindBox = h('div.kinds', [['surprise', '🎁', t('kind.surprise'), t('kind.surprise.d')], ['plain', '💬', t('kind.plain'), t('kind.plain.d')]].map(([v, e, ttl, d]) =>
     h('button.kind', { type: 'button', 'aria-pressed': String((v === 'surprise') === s.surprise), onclick: (ev) => { s.surprise = v === 'surprise'; kindBox.querySelectorAll('.kind').forEach((b) => b.setAttribute('aria-pressed', String(b === ev.currentTarget))); paintKind(); } },
       h('span.kind-e', { 'aria-hidden': 'true' }, e), h('b', ttl, v === 'surprise' ? h('span.badge', t('kind.rec')) : null), h('span', d))));
@@ -115,10 +120,9 @@ export default function setup(mode, query = '') {
       field(t('setup.rel'), relChips),
       field(t('setup.gender'), genderChips('g'), t('setup.gender.hint')),
       meField,
-      h('div.two', field(t('setup.age'), age), field(t('setup.city'), city)),
-      ideasBox,
-      field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips),
       pinField,
+      moreBox,
+      after,
     );
   } else if (mode === 'self') {
     form.append(h('p.sub', t('setup.self.note')), field(t('setup.name.you'), name), field(t('setup.gender'), genderChips('g'), t('setup.gender.hint')), field(t('setup.deck'), deckBox), field(t('setup.length'), lenChips));

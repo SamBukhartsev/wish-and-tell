@@ -77,6 +77,9 @@ export default {
     t14: ["What small ritual makes your morning?", ["Coffee made just right", "A good cup of tea", "Music or a podcast", "A stretch or a walk", "Quiet and a nice scent"]],
     t15: ["Which pleasure do you rarely allow yourself because it feels like too much?", ["A massage or spa", "A really good restaurant", "Good cosmetics or perfume", "A concert or a show", "New tech or a gadget"]],
     t16: ["What do you always carry with you?", ["Phone and headphones", "A water bottle or travel mug", "A notebook and pen", "A camera", "Something tasty in my pocket"]],
+    t17: ['What did you want to buy recently but put off?', ['Clothes or shoes', 'A gadget or tech', 'Something for the home', 'A book or a course', 'Something for a hobby']],
+    t18: ['Which gift do you remember most?', ['Something handmade', 'An experience or a trip', 'Something I’d dreamed of', 'A surprise for no reason', 'Something with a shared story']],
+    t19: ['What should people never give you?', ['Souvenirs and figurines', 'Cosmetics and perfume', 'Clothes', 'Sweets', 'Money or a gift card']],
 
     w01: ['A free day, zero obligations. What’s the plan?', ['Sleep till noon', 'Hop to another city', 'Create all day', 'Gather friends', 'A spa and a great lunch']],
     w02: ['You get a million, but it must be spent in a week. First purchase?', ['Tickets around the world', 'A house', 'Treats for everyone I love', 'The dream car', 'Invest it, spend nothing']],
@@ -101,6 +104,9 @@ export default {
   },
 
   talk: ['Why that one?', 'Tell a story that shows it.', 'Has it always been this way, or is it new?', 'Would the answer have been the same a year ago?', 'Who else you know would answer the same?', 'What’s behind it?'],
+
+// For someone answering alone: instead of the prompts that ask to tell a story.
+  solo: { any: 'Remember a moment that shows it.', b06: 'Remember how it happened.', c06: 'Remember that moment in detail: where, when, what was around.' },
 
   tags: {
     tr: 'travel', na: 'nature', ho: 'home and coziness', fo: 'good food', cr: 'creating', mu: 'music', bo: 'books', fi: 'films and shows',
@@ -138,6 +144,7 @@ export default {
     t14: ["Freshly roasted beans from a local roaster or a hand grinder", "Loose-leaf tea with a teapot or infuser", "A month of a music or audiobook subscription", "A yoga mat or comfortable sportswear", "A scented candle or diffuser with a scent they love"],
     t15: ["A massage or a spa day", "Dinner at a restaurant they’ve mentioned", "Their favourite perfume or skincare (quietly find out the name)", "Tickets to an artist or show they love", "The gadget they keep looking at (check the exact model)"],
     t16: ["A nice phone case or a wireless charger", "A good insulated bottle or travel mug", "A leather notebook cover or a quality pen", "A camera strap, a lens filter or a print of their photo", "A box of their favourite sweets or snacks"],
+    t17: ['The clothes or shoes they put off buying (quietly check the size and shop)', 'The gadget they put off buying (check the exact model)', 'The thing for the home they’ve had an eye on (check which one)', 'The book or course they put off (check the title)', 'What’s missing for their hobby (check what exactly)'],
   },
   together: {
     tr: ['A spontaneous trip somewhere new', 'An evening planning a dream trip with a map', 'A dinner from the country you want to visit'],

@@ -2,6 +2,7 @@
 import { store } from './store.js';
 import * as E from './engine.js';
 import * as I from './i18n.js';
+import { CLUE_IDS, DIRECT_IDS } from './data/bank.js';
 import { uid, sha256 } from './util.js';
 import { traitsFromProfile } from './avatar.js';
 import { aiReady, aiFollowups, aiCharacter, aiPortrait, aiGifts } from './ai/index.js';
@@ -35,10 +36,12 @@ export function maybeFollowup(game, onAdded) {
   aiFollowups(game, 2, game.lang).then((qs) => {
     const g = store.game(game.id); if (!g || g.done || !qs.length) return;
     const at = Math.min(g.pos + 1, g.qs.length);
-    // Keep the length: drop not-yet-asked bank questions from the end.
+    // Keep the length: drop not-yet-asked bank questions from the end, but never the clue and direct ones.
     for (let k = 0; k < qs.length; k++) {
-      const tail = g.qs.length - 1;
-      if (tail > at && g.qs[tail].src === 'bank' && !g.ans[tail]) g.qs.pop();
+      for (let j = g.qs.length - 1; j > at; j--) {
+        if (g.qs[j].src !== 'bank' || g.ans[j] || CLUE_IDS.includes(g.qs[j].id) || DIRECT_IDS.includes(g.qs[j].id)) continue;
+        g.qs.splice(j, 1); break;
+      }
     }
     g.qs.splice(at, 0, ...qs);
     g.followups = (g.followups || 0) + qs.length;
@@ -110,6 +113,20 @@ export async function giftsFor(game, { force = false, pid } = {}) {
   store.saveGame(fresh);
   return gifts;
 }
+// The gift ideas the envelope shows right now: AI ones when they exist, otherwise the built-in ones.
+export function giftIdeas(game) {
+  const g = game.res?.gifts;
+  return g && !g.auto ? E.tidyGifts(game, g) : offlineGiftsFor(game);
+}
+// How many ideas wait in the envelope (without the ones the host has turned down).
+export function ideaCount(game) {
+  const d = giftIdeas(game), nope = game.res?.nope || [];
+  return new Set([...(d.concrete || []), ...(d.themes || []).flatMap((x) => x.ideas || [])].map((i) => i.name).filter((n) => n && !nope.includes(n))).size;
+}
+// The envelope's way to the host. env: 'player' — the person who answered still holds the phone;
+// 'hand' — the phone is on its way back; 'sealed' — waiting for the host; 'open' — opened (as are all older games).
+export const hasEnvelope = (game) => game.mode === 'interview' && game.done && game.host?.surprise !== false;
+export function setEnv(game, env) { const g = store.game(game.id) || game; g.env = env; game.env = env; store.saveGame(g); return g; }
 export function offlineGiftsFor(game) {
   const g = game.mode === 'reply' ? { ...game, players: [game.players[0]] } : game;
   return E.offlineGifts(g, game.lang);
