@@ -183,13 +183,12 @@ export default async function play(id) {
   const answeredAny = () => game.ans.some((a) => a && (a.sel?.length || a.own?.length || a.skip));
   // Before the first question: a small invitation for the person answering, with an honest word about the surprise.
   function inviteView() {
-    const host = store.settings().me?.name || '';
     return [h('section.paper.stack.invite',
       h('div.art', { html: baseFigure() }),
       h('h2', t('invite.title')),
       h('p', t('invite.text', { n: game.qs.length })),
-      game.host?.surprise === false ? null : h('div.secret', h('b', '🤫 ' + t('invite.secret')), h('span', host ? t('invite.secret.d', { me: host }) : t('invite.secret.d0'))),
-      btn(t('invite.go'), () => { game.intro = 1; save(); paint(); }, 'lamp w', 'arrowNext'))];
+      btn(t('invite.go'), () => { game.intro = 1; save(); paint(); }, 'lamp w', 'arrowNext')),
+      game.host?.surprise === false ? '' : h('p.sub.small.center', t('invite.secret'))];
   }
   function paint() {
     loadPos();

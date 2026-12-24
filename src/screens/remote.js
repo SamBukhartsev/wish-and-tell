@@ -72,10 +72,9 @@ export async function askScreen(sid) {
         h('div.fig', svgEl(baseFigure())),
         h('h2', t('invite.title')),
         h('p.sub', t('ask.d', { me: sv.from, n: sv.qs.length })),
-        sv.surprise === false ? null : h('div.secret', h('b', '🤫 ' + t('invite.secret')), h('span', t('invite.secret.d', { me: sv.from }))),
         field(t('ask.name'), name),
         btn(t('ask.start'), start, 'lamp w', 'arrowNext')),
-      h('p.sub.small.center', t('ask.private', { me: sv.from }))),
+      h('p.sub.small.center', t(sv.surprise === false ? 'ask.private' : 'ask.private.s', { me: sv.from }))),
     title: t('ask.title', { me: sv.from }),
   };
 }

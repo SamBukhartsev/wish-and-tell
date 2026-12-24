@@ -91,6 +91,19 @@ async function boot() {
   await render();
   initSync();
   onReply((g) => toast(t('wait.got', { name: g.players[0]?.name || '' }), 5000));
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    // The page opens from the offline cache, so right after an update it still shows the old version. When the new one
+    // is in place, reload: at once if the page has just been opened and nothing is under way, otherwise on the way home.
+    const hadOld = !!navigator.serviceWorker.controller;
+    let touched = false;
+    for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { touched = true; }, { once: true, capture: true });
+    const busy = () => /^#\/(play|result|vault)/.test(location.hash);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadOld) return;
+      if (!touched && !busy()) { location.reload(); return; }
+      addEventListener('hashchange', () => { if (/^#?\/?$/.test(location.hash)) location.reload(); });
+    });
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 }
 boot();
