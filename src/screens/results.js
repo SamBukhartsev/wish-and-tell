@@ -225,6 +225,12 @@ function selfList(game) {
   const ideas = E.selfIdeas(game, game.lang);
   // A list kept with the game by older versions moves to the personal one as it was.
   if (!getList(PERSONAL) && game.res.list?.items?.length) setList(PERSONAL, { items: game.res.list.items, no: game.res.list.no || '', sizes: game.res.list.sizes || '' });
+  // Wishes added at the end of the game go straight into the list, once per game.
+  const wishes = E.wishesOf(game);
+  if (wishes.length && !game.res.wishAdded) {
+    wishes.forEach((x) => { if (!inList(PERSONAL, x)) toggleInList(PERSONAL, { t: x }); });
+    game.res.wishAdded = true; store.saveGame(game);
+  }
   // "What you'd rather not get" answers go to the matching field, once per game.
   const no = E.avoidOf(game).texts;
   if (no.length && !game.res.noAdded) {

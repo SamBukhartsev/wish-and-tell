@@ -93,7 +93,7 @@ export default async function vault(id) {
       const more = [i.from ? '💬 ' + i.from : '', i.note || '', extra].filter(Boolean).join(' · ');
       if (nope.includes(i.name)) return null;
       const no = iconBtn('close', t('nope.btn'), () => { const g = store.game(game.id); g.res.nope = [...new Set([...(g.res.nope || []), i.name])]; store.saveGame(g); game = g; row.remove(); toast(t('nope.done')); paintHidden(); }, 'idea-no');
-      const row = h('div.idea', plus(i), h('b', i.name), h('span.price', M(i.price)), no, more ? h('small.clamp', more) : null);
+      const row = h('div.idea' + (i.wish ? '.wish' : ''), plus(i), h('b', (i.wish ? '⭐ ' : '') + i.name), h('span.price', M(i.price)), no, more ? h('small.clamp', more) : null);
       if (more) row.addEventListener('click', (e) => { if (!e.target.closest('button')) row.classList.toggle('open'); });
       return row;
     };

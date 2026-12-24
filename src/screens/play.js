@@ -38,17 +38,41 @@ export default async function play(id) {
     S.pick = game.mode === 'reply' ? (a.guess ?? null) : (a.pick ?? null);
     S.draft = '';
   }
-  const finish = () => { game.done = true; if (hasEnvelope(game)) game.env = 'player'; game.pos = Math.min(game.pos, game.qs.length); save(); go(`#/result/${game.id}`); };
+  // The last step before the results (or before the answers are sent): the person adds wishes of their own.
+  const finish = () => {
+    if (['interview', 'self'].includes(game.mode) && !game.wished) { S.wish = true; S.loadedPos = -1; save(); paint(); window.scrollTo(0, 0); return; }
+    done();
+  };
+  const done = () => { game.done = true; if (hasEnvelope(game)) game.env = 'player'; game.pos = Math.min(game.pos, game.qs.length); save(); go(`#/result/${game.id}`); };
   const head = (title) => topbar(title, { back: '#/', actions: [iconBtn('more', t('more'), menu)] });
   const progress = () => {
     const n = game.qs.length, i = Math.min(game.pos, n - 1);
     return h('div.progress', h('span', t('play.count', { a: i + 1, b: n })), h('div.track', h('i', { style: { width: `${(game.pos / n) * 100}%` } })));
   };
+  function wishView() {
+    const list = S.wishes ??= [];
+    const inp = input({ maxlength: 90, placeholder: t('last.ph'), 'aria-label': t('last.ph') });
+    const add = (v) => { const x = clean(v, 90); if (x && list.length < 10 && !list.some((y) => y.toLowerCase() === x.toLowerCase())) list.push(x); };
+    const addTyped = () => { if (!inp.value.trim()) return; add(inp.value); paint(); root.querySelector('.own input')?.focus(); };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') addTyped(); });
+    const ideas = E.selfIdeas(game, game.lang, { own: false, max: 14 }).filter((x) => !list.includes(x)).slice(0, 5);
+    const commit = () => {
+      add(inp.value);
+      if (list.length) { game.qs.push({ id: 'wish', src: 'wish', deck: null, text: t('last.q'), talk: '', opts: [] }); game.ans[game.qs.length - 1] = { sel: [], own: list.slice(), star: true }; game.pos = game.qs.length; }
+      game.wished = 1; done();
+    };
+    return [h('article.paper.qcard.wish-step', h('div.wish-ic', { 'aria-hidden': 'true' }, '✨'), h('h2.qtext', t('last.q')), h('p.hint', t('last.d')),
+      list.length ? h('div.opts', list.map((v) => opt(v, { pressed: true, onclick: () => { S.wishes = list.filter((x) => x !== v); paint(); } }))) : null,
+      h('div.own', inp, h('button', { type: 'button', onclick: addTyped, 'aria-label': t('play.own.add') }, icon('plus'))),
+      ideas.length ? h('div.sugg', ideas.map((x) => h('button.sugg-chip', { type: 'button', onclick: () => { add(x); paint(); } }, '+ ' + x))) : null),
+    h('div.bar', h('div', btn(t('play.back'), () => { S.wish = false; game.pos = Math.max(0, Math.min(game.pos, game.qs.length) - 1); S.loadedPos = -1; save(); paint(); }, 'ghost'),
+      btn(game.remote ? t('last.send') : t('play.done'), commit, 'lamp')))];
+  }
   function menu() {
     const answered = E.answeredCount(game);
     menuSheet(t('play.menu'), [
-      ['interview', 'self'].includes(game.mode) && answered >= MIN ? { label: t('play.finish'), icon: 'check', run: finish } : null,
-      ['interview', 'self'].includes(game.mode) ? { label: t('play.swap'), icon: 'swap', run: swap } : null,
+      ['interview', 'self'].includes(game.mode) && answered >= MIN && !S.wish ? { label: t('play.finish'), icon: 'check', run: finish } : null,
+      ['interview', 'self'].includes(game.mode) && !S.wish ? { label: t('play.swap'), icon: 'swap', run: swap } : null,
       { label: t('play.pause'), icon: 'back', run: () => go('#/') },
     ]);
   }
@@ -65,7 +89,7 @@ export default async function play(id) {
     const q = game.qs[game.pos];
     const ownIn = input({ maxlength: 90, placeholder: t('play.own.ph'), 'aria-label': t('play.own.ph') });
     ownIn.value = S.draft || '';
-    const next = btn(game.pos >= game.qs.length - 1 ? t('play.done') : t('play.next'), () => commit(), 'lamp');
+    const next = btn(game.pos >= game.qs.length - 1 && game.wished ? t('play.done') : t('play.next'), () => commit(), 'lamp');
     const sync = () => { next.disabled = !(S.sel.length || S.own.length || ownIn.value.trim()); };
     const addOwn = () => { const v = clean(ownIn.value, 90); if (v && !S.own.includes(v)) S.own.push(v); ownIn.value = ''; S.draft = ''; paint(); };
     ownIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') addOwn(); });
@@ -198,6 +222,7 @@ export default async function play(id) {
     else if (game.mode === 'challenge') body = challengeView();
     else if (game.mode === 'reply') body = replyView();
     else if (game.mode === 'interview' && !game.intro && game.pos === 0 && !answeredAny()) body = inviteView();
+    else if (S.wish || game.pos >= game.qs.length) { S.wish = true; body = wishView(); }
     else body = multiCard();
     root.replaceChildren(head(titles[game.mode] || ''), ...body);
   }

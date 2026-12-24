@@ -106,6 +106,48 @@ export function answerTexts(game, i) {
   if (a.pick != null) return [q.opts[a.pick]?.t].filter(Boolean);
   return [];
 }
+// Interests behind the person's own words. The word stems come from the built-in answers and ideas, which already
+// have tags, so this works in every language; a short list covers common wishes in Russian and English.
+const COMMON = [
+  ['tr', /поезд|путеш|самол|отпуск|билет[а-я]* (?:в|на) [А-ЯЁ]|чемодан|мор[ея]|trip|travel|flight|vacation|suitcase/i], ['mu', /гитар|пианин|скрипк|синтез|пластинк|винил|концерт|guitar|piano|vinyl|concert|ukulele/i],
+  ['te', /гаджет|телефон|айфон|ноутбук|планшет|наушник|часы apple|смарт|iphone|ipad|macbook|laptop|headphone|airpods|smartwatch|drone|дрон/i], ['cr', /камер|объектив|фотоаппарат|краск|рисова|керамик|глин|вышив|вязан|camera|\blens|paint|pottery|knit|craft/i],
+  ['sp', /велосипед|самокат|кроссов|спортзал|абонемент в зал|лыж|сноуборд|ракетк|bike|bicycle|scooter|sneakers|\bgym\b|\bski|snowboard|racket/i], ['fo', /кофе|вино|ресторан|ужин|кухн|шоколад|coffee|\bwine|restaurant|dinner|cooking|chocolate/i],
+  ['ho', /плед|свеч|ламп|посуд|кресл|постель|ваз[аыу]|blanket|candle|\blamp|armchair|bedding|\bvase/i], ['bo', /книг|роман\b|\bbooks?\b|kindle|novel/i], ['ga', /playstation|xbox|nintendo|приставк|настолк|настольн[а-я]+ игр|\blego|лего|board game|console/i],
+  ['we', /массаж|\bспа\b|выспат|отдых|massage|\bspa\b|\brest\b|sleep/i], ['st', /плать|куртк|сумк|украшен|кольц|серьг|духи|парфюм|dress|jacket|handbag|jewel|\bring\b|earring|perfume/i], ['le', /курс|язык|научит|course|language|\blearn/i],
+  ['an', /собак|щен|кошк|кот[её]н|\bdog|puppy|\bcat\b|kitten/i], ['ad', /парашют|дайвинг|сёрф|серфинг|skydiv|diving|surf|paraglid/i], ['fa', /с семь|с родител|с детьми|with (?:my )?(?:family|parents|kids)/i], ['fi', /кино|фильм|сериал|проектор|cinema|movie|projector/i], ['na', /палатк|поход|растени|цвет(?:ы|ок)|\btent|hiking|camping|\bplants?\b|flowers/i],
+];
+const TAG_VALUE = { tr: 'fr', ad: 'fr', na: 'fr', fa: 'cl', pe: 'cl', me: 'cl', an: 'cu', le: 'gr', ca: 'gr', bo: 'gr', sp: 'gr', we: 'cu', ho: 'se', fo: 'jo', mu: 'jo', ga: 'jo', fi: 'jo', st: 'jo' };
+const stems = {};
+const words = (s) => (String(s).toLowerCase().match(/[\p{L}\p{M}]+/gu) || []).filter((x) => x.length > 3).map((x) => x.slice(0, 5));
+function stemMap(lang) {
+  if (stems[lang]) return stems[lang];
+  const m = {};
+  const put = (text, tags) => new Set(words(text)).forEach((x) => { m[x] ??= {}; tags.forEach((tg) => { m[x][tg] = (m[x][tg] || 0) + 1; }); });
+  QUESTIONS.forEach((q) => I.qText(q.id, '', lang)?.opts.forEach((o, k) => put(o, (q.tags[k] || []).filter((x) => !x.startsWith('!')))));
+  TAGS.forEach((tg) => { put(I.tagLabel(tg, lang), [tg, tg]); I.giftsFor(tg, lang).forEach((x) => put(x, [tg])); });
+  return (stems[lang] = m);
+}
+export function wordTags(text, lang) {
+  const found = new Set(COMMON.filter(([, re]) => re.test(text)).map(([tg]) => tg));
+  // Only words that clearly belong to one or two interests count; "good" or "new" appear everywhere and are ignored.
+  if (!found.size) words(text).forEach((x) => { const e = Object.entries(stemMap(lang)[x] || {}); if (e.length <= 2) e.filter(([, n]) => e.length === 1 || n > 1).forEach(([tg]) => found.add(tg)); });
+  const tags = [...found].slice(0, 3);
+  return { tags, values: [...new Set(tags.map((x) => TAG_VALUE[x]).filter(Boolean))] };
+}
+// What the person added at the very end, in the "add your wishes" step.
+export function wishesOf(game) {
+  const i = game.qs.findIndex((q) => q.id === 'wish');
+  return i >= 0 ? (game.ans[i]?.own || []) : [];
+}
+const wishIdeas = (game) => { const q = game.qs.find((x) => x.id === 'wish'); return wishesOf(game).map((name) => ({ name, from: q.text, price: null, type: 'thing', wish: true })); };
+// Put the wishes first. An idea that repeats a wish gives it its price and isn't listed twice.
+function withWishes(game, concrete, themes) {
+  const key = (x) => String(x).trim().toLowerCase();
+  const all = [...concrete, ...themes.flatMap((x) => x.ideas)];
+  const wishes = wishIdeas(game).map((w) => ({ ...w, price: all.find((i) => key(i.name) === key(w.name))?.price ?? null }));
+  const has = new Set(wishes.map((w) => key(w.name))), rest = (i) => !has.has(key(i.name));
+  return { concrete: [...wishes, ...concrete.filter(rest)], themes: themes.map((x) => ({ ...x, ideas: x.ideas.filter(rest) })).filter((x) => x.ideas.length) };
+}
 // Interest profile of one player from their own answers.
 export function profile(game, pid) {
   const tags = {}, values = {}, picks = [];
@@ -122,7 +164,13 @@ export function profile(game, pid) {
       });
       picks.push({ q: i, k, text: q.opts[k]?.t, id: q.id, star: !!a.star });
     });
-    (a.own || []).forEach((t) => picks.push({ q: i, text: t, own: true, star: !!a.star }));
+    (a.own || []).forEach((t) => {
+      picks.push({ q: i, text: t, own: true, star: !!a.star });
+      if (q.id === 't19') return; // what not to give says nothing about interests
+      const m = wordTags(t, game.lang);
+      m.tags.forEach((x) => { tags[x] = (tags[x] || 0) + w; });
+      if (q.id === 'wish') m.values.forEach((x) => { values[x] = (values[x] || 0) + 1; });
+    });
   });
   return { tags, values, picks };
 }
@@ -235,7 +283,7 @@ export function tidyGifts(game, d) {
   if (d.auto) return d;
   const cap = budgetCap(game, d.currency || guessCurrency(game)), { own } = avoidOf(game);
   const ok = (i) => !(cap && parseFloat(i.price) > cap) && !mentions(i.name, own);
-  return { ...d, concrete: (d.concrete || []).filter(ok), themes: (d.themes || []).map((x) => ({ ...x, ideas: (x.ideas || []).filter(ok) })).filter((x) => x.ideas.length), sets: (d.sets || []).map((x) => ({ ...x, items: (x.items || []).filter(ok) })).filter((x) => x.items.length) };
+  return { ...d, ...withWishes(game, (d.concrete || []).filter(ok), (d.themes || []).map((x) => ({ ...x, ideas: (x.ideas || []).filter(ok) }))), sets: (d.sets || []).map((x) => ({ ...x, items: (x.items || []).filter(ok) })).filter((x) => x.items.length) };
 }
 const SKILL_WORDS = /рису|draw|dessin|zeichn|מצי|готов|cook|cuisin|koch|מבשל|шь|sew|cous|näh|תופר|вяж|knit|tric|strick|סורג|фото|photo|foto|צלם|муз|music|musique|musik|מוז|стол|wood|bois|holz|נגר|пишу|write|écri|schreib|כותב/i;
 // Gift ideas without AI: one theme per strong interest.
@@ -264,15 +312,15 @@ export function offlineGifts(game, lang) {
   }).filter(wanted).slice(0, 10).map((x) => ({ name: x.name, from: x.from, price: x.price, type: kind(x.type) }));
   // Their own words are the most precise hints of all.
   const own = ownWords(game, prof).slice(0, 8);
-  return { currency: cur, concrete, own, themes, together, avoid: avoid.texts, tips: I.clarifyList(lang), auto: true };
+  return { currency: cur, ...withWishes(game, concrete, themes), own, together, avoid: avoid.texts, tips: I.clarifyList(lang), auto: true };
 }
 // Answers in the person's own words, except the ones about what not to give.
-export const ownWords = (game, prof) => prof.picks.filter((p) => p.own && game.qs[p.q]?.id !== 't19').sort((a, b) => b.star - a.star).map((p) => ({ q: game.qs[p.q]?.text || '', text: p.text, id: game.qs[p.q]?.id }));
+export const ownWords = (game, prof) => prof.picks.filter((p) => p.own && !['t19', 'wish'].includes(game.qs[p.q]?.id)).sort((a, b) => b.star - a.star).map((p) => ({ q: game.qs[p.q]?.text || '', text: p.text, id: game.qs[p.q]?.id }));
 // Suggestions for the person's own wishlist: their own words first, then concrete ideas. Never plain interests or answers.
-export function selfIdeas(game, lang) {
+export function selfIdeas(game, lang, { own: withOwn = true, max = 8 } = {}) {
   const prof = profile(game, game.players[0].id), avoid = avoidOf(game);
   const ok = (name, cat) => name && !avoid.cats.includes(cat) && !mentions(name, avoid.own);
-  const own = ownWords(game, prof).filter((x) => x.id !== 't18').map((x) => x.text);
+  const own = withOwn ? ownWords(game, prof).filter((x) => x.id !== 't18').map((x) => x.text) : [];
   const ai = game.res?.portrait && !game.res.portrait.auto ? game.res.portrait.wish || [] : [];
   // The options of these two questions already name a thing; the other clue texts lose their notes for the giver.
   const clue = (p) => (['t11', 't15'].includes(p.id) ? p.text : I.clueFor(p.id, p.k, lang).replace(/\s*[(（][^)）]*[)）]/g, ''));
@@ -281,7 +329,7 @@ export function selfIdeas(game, lang) {
   const byTag = top(prof.tags, 4).map((tag) => I.giftsFor(tag, lang).filter((name, i) => IDEA_META[tag]?.[i]?.[1] !== 'd' && !SELF_SKIP[tag]?.includes(i) && ok(name, IDEA_AVOID[tag]?.[i])));
   const mixed = [0, 1].flatMap((i) => byTag.map((l) => l[i])).filter(Boolean);
   const seen = new Set();
-  return [...own, ...ai, ...concrete, ...mixed].filter((x) => ok(x)).map((x) => cap1(x.trim())).filter((x) => { const k = x.toLowerCase(); return x && !seen.has(k) && seen.add(k); }).slice(0, 8);
+  return [...own, ...ai, ...concrete, ...mixed].filter((x) => ok(x)).map((x) => cap1(x.trim())).filter((x) => { const k = x.toLowerCase(); return x && !seen.has(k) && seen.add(k); }).slice(0, max);
 }
 // A price range, in a currency, for a tier.
 function tierPrice(tier, cur) {
@@ -318,15 +366,16 @@ export const DECK_LIST = DECKS;
 // Questions and answers that arrive from someone else's device: keep only the known shape.
 export function safeQs(list) {
   return (Array.isArray(list) ? list : []).slice(0, 40).map((q) => {
+    if (q?.id === 'wish') return { id: 'wish', src: 'wish', deck: null, text: clean(q.text, 220), talk: '', opts: [] };
     const c = customQuestion({ ...q, deck: DECKS.some((d) => d.id === q?.deck) ? q.deck : null }, q?.src === 'bank' ? 'bank' : 'ai');
     if (q?.src === 'bank' && QBY[q.id]) c.id = q.id;
     return c;
-  }).filter((q) => q.text && q.opts.length >= 2);
+  }).filter((q) => q.text && (q.opts.length >= 2 || q.id === 'wish'));
 }
 export function safeAns(list, n) {
   return (Array.isArray(list) ? list : []).slice(0, n).map((a) => {
     if (!a || typeof a !== 'object') return null;
     if (a.skip) return { skip: true };
-    return { sel: (Array.isArray(a.sel) ? a.sel : []).filter((k) => Number.isInteger(k) && k >= 0 && k < 5).slice(0, 5), own: (Array.isArray(a.own) ? a.own : []).map((x) => clean(x, 200)).filter(Boolean).slice(0, 3), star: !!a.star };
+    return { sel: (Array.isArray(a.sel) ? a.sel : []).filter((k) => Number.isInteger(k) && k >= 0 && k < 5).slice(0, 5), own: (Array.isArray(a.own) ? a.own : []).map((x) => clean(x, 200)).filter(Boolean).slice(0, 10), star: !!a.star };
   });
 }

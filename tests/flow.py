@@ -28,6 +28,7 @@ def answer_all(pg, n=40, multi=True):
         opts.nth(i % opts.count()).click()
         if multi and opts.count() > 3: opts.nth((i + 2) % opts.count()).click()
         pg.locator('div.bar button').last.click(); pg.wait_for_timeout(300)
+    if pg.locator('.wish-step').count(): pg.locator('div.bar button').last.click(); pg.wait_for_timeout(300)  # the optional last step
 
 def shot(pg, name, full=False):
     pg.wait_for_timeout(250)
