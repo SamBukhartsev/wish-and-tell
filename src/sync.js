@@ -1,7 +1,7 @@
 // Optional Google sign-in and sync through Firebase. Turned on only when config.js has a
 // Firebase config; otherwise the app works fully offline in this browser.
 import { store } from './store.js';
-import { debounce, clean as cleanStr } from './util.js';
+import { clean as cleanStr } from './util.js';
 import { safeQs, safeAns } from './engine.js';
 
 const V = '13.5.1';
@@ -71,44 +71,101 @@ export async function signIn() {
 }
 export async function signOut() {
   localStorage.removeItem('wt:signed');
+  if (flushSync) await Promise.race([flushSync(), new Promise((r) => setTimeout(r, 3000))]); // send what is still waiting
   if (fb) await fb.auth.signOut(fb.au);
   stop();
 }
 
 const clean = (x) => JSON.parse(JSON.stringify(x));
 function stop() { unsubs.splice(0).forEach((u) => u()); watching.forEach((u) => u()); watching.clear(); stopChange?.(); stopChange = null; set('off'); }
+// ——— Account sync, sparing with the database ———
+// Every document read and written counts towards a daily limit, so:
+// • reads: this device remembers how far it has synced (server time) and asks only for what changed after that.
+//   Everything is read again on a new device, once a week, or when something known to be in the cloud is missing here;
+// • writes: a game in progress is saved to the cloud every SOFT ms, not after every answer. Finished games, deletions
+//   and anything pending when the page is hidden go out right away. Until then the answers are safe in this browser,
+//   and whatever didn't make it is sent on the next visit.
+const SOFT = 120000, URGENT = 1500, WEEK = 7 * 864e5, MARK = 'wt:sync';
+const NAMES = { game: 'games', deck: 'decks' };
+const readMark = (uid) => {
+  try { const m = JSON.parse(localStorage.getItem(MARK) || 'null'); if (m?.uid === uid) return { up: {}, cur: {}, full: {}, ...m }; } catch { /* start over */ }
+  return { uid, up: {}, cur: {}, full: {} };
+};
+let flushSync = null;
 function start(uid) {
   stop();
   localStorage.setItem('wt:signed', '1');
   set('syncing');
   const { fs, db } = fb;
   const col = (n) => fs.collection(db, 'users', uid, n);
-  const pushAll = (kind, remote) => {
-    const ids = new Map(remote.map((r) => [r.id, r.updatedAt || 0]));
-    const local = kind === 'game' ? store.allGames() : store.decks();
-    for (const l of local) if (!ids.has(l.id) || (l.updatedAt || 0) > ids.get(l.id)) write(kind, l);
+  const locals = (kind) => (kind === 'game' ? store.allGames() : store.allDecks());
+  const mark = readMark(uid);            // up: item id → version known to be in the cloud; cur: how far we've read
+  const saveMark = () => { try { localStorage.setItem(MARK, JSON.stringify(mark)); } catch { /* storage full: a full read next time */ } };
+  const seen = (id, v) => { if ((v || 0) > (mark.up[id] || 0)) mark.up[id] = v || 0; };
+  const ready = { game: false, deck: false }, sending = new Map();
+  let settingsDirty = false, timer = 0;
+
+  const flush = () => {
+    clearTimeout(timer); timer = 0;
+    const jobs = [];
+    for (const kind of ['game', 'deck']) {
+      if (!ready[kind]) continue; // what the cloud has is not known yet: don't overwrite something newer
+      for (const item of locals(kind)) {
+        const v = item.updatedAt || 0;
+        if (v <= (mark.up[item.id] ?? -1) || sending.get(item.id) === v) continue;
+        sending.set(item.id, v);
+        jobs.push(fs.setDoc(fs.doc(db, 'users', uid, NAMES[kind], item.id), { ...clean(item), syncedAt: fs.serverTimestamp() })
+          .then(() => { seen(item.id, v); (mark.kind ??= {})[item.id] = kind; saveMark(); }, (e) => set('error', e))
+          .finally(() => { if (sending.get(item.id) === v) sending.delete(item.id); }));
+      }
+    }
+    if (settingsDirty) {
+      settingsDirty = false;
+      const x = store.settings();
+      jobs.push(fs.setDoc(fs.doc(db, 'users', uid, 'meta', 'settings'), clean({ lang: x.lang || null, theme: x.theme || null, wishlist: x.wishlist || null, updatedAt: x.updatedAt || Date.now() })).catch((e) => { settingsDirty = true; set('error', e); }));
+    }
+    return Promise.all(jobs);
   };
-  let first = { game: true, deck: true };
-  for (const [kind, name] of [['game', 'games'], ['deck', 'decks']]) {
-    unsubs.push(fs.onSnapshot(col(name), (snap) => {
-      const remote = snap.docs.map((d) => d.data());
-      store.applyRemote(kind, remote);
-      if (first[kind]) { pushAll(kind, remote); first[kind] = false; }
+  const plan = (urgent) => {
+    if (urgent) { clearTimeout(timer); timer = setTimeout(flush, URGENT); }
+    else if (!timer) { timer = setTimeout(flush, SOFT); }
+  };
+
+  for (const kind of ['game', 'deck']) {
+    const cur = mark.cur[kind];
+    const have = new Map(locals(kind).map((x) => [x.id, x.updatedAt || 0]));
+    const lost = Object.keys(mark.up).some((id) => mark.kind?.[id] === kind && (have.get(id) ?? -1) < mark.up[id]);
+    const full = !cur || lost || Date.now() - (mark.full[kind] || 0) > WEEK;
+    const from = full ? col(NAMES[kind]) : fs.query(col(NAMES[kind]), fs.where('syncedAt', '>=', new fs.Timestamp(cur[0], cur[1])));
+    unsubs.push(fs.onSnapshot(from, (snap) => {
+      const items = snap.docs.map((d) => {
+        const { syncedAt, ...x } = d.data();
+        if (!d.metadata.hasPendingWrites) {
+          seen(x.id, x.updatedAt); (mark.kind ??= {})[x.id] = kind;
+          const c = mark.cur[kind];
+          if (syncedAt && (!c || syncedAt.seconds > c[0] || (syncedAt.seconds === c[0] && syncedAt.nanoseconds > c[1]))) mark.cur[kind] = [syncedAt.seconds, syncedAt.nanoseconds];
+        }
+        return x;
+      });
+      store.applyRemote(kind, items);
+      if (!snap.metadata.fromCache) {
+        if (full && !ready[kind]) { mark.full[kind] = Date.now(); mark.cur[kind] ??= [0, 0]; }
+        if (!ready[kind]) { ready[kind] = true; flush(); }
+        saveMark();
+      }
       if (kind === 'game') watchSurveys();
       set('on');
     }, (e) => set('error', e)));
   }
   unsubs.push(fs.onSnapshot(fs.doc(db, 'users', uid, 'meta', 'settings'), (d) => { if (d.exists()) store.applyRemoteSettings(d.data()); }, () => {}));
-  const queue = new Map();
-  const flush = debounce(() => {
-    for (const [key, { kind, item }] of queue) {
-      const ref = kind === 'settings' ? fs.doc(db, 'users', uid, 'meta', 'settings') : fs.doc(db, 'users', uid, kind === 'game' ? 'games' : 'decks', item.id);
-      fs.setDoc(ref, clean(kind === 'settings' ? { lang: item.lang || null, theme: item.theme || null, wishlist: item.wishlist || null, updatedAt: item.updatedAt || Date.now() } : item)).catch((e) => set('error', e));
-      queue.delete(key);
-    }
-  }, 800);
-  const write = (kind, item) => { queue.set(kind + ':' + (item.id || 's'), { kind, item }); flush(); };
-  stopChange = store.onChange((kind, item) => write(kind, item));
+  const unsubStore = store.onChange((kind, item) => {
+    if (kind === 'settings') settingsDirty = true;
+    plan(!(kind === 'game' && !item.done && !item.deleted && !item.remote));
+  });
+  const onHide = () => { if (document.visibilityState === 'hidden' && timer) flush(); };
+  document.addEventListener('visibilitychange', onHide);
+  flushSync = flush;
+  stopChange = () => { unsubStore(); clearTimeout(timer); document.removeEventListener('visibilitychange', onHide); flushSync = null; };
 }
 
 // ——— Questions by link ———

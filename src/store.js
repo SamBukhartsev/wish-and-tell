@@ -31,6 +31,7 @@ export const store = {
   saveGame(g) { g.updatedAt = Date.now(); S.games[g.id] = g; emit('game', g); return g; },
   deleteGame(id) { const g = S.games[id]; if (!g) return; S.games[id] = { id, deleted: true, updatedAt: Date.now() }; emit('game', S.games[id]); },
   // custom decks
+  allDecks: () => Object.values(S.decks),
   decks: () => Object.values(S.decks).filter((d) => !d.deleted).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
   deck: (id) => (S.decks[id] && !S.decks[id].deleted ? S.decks[id] : null),
   saveDeck(d) { d.updatedAt = Date.now(); S.decks[d.id] = d; emit('deck', d); return d; },
