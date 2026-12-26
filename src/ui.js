@@ -116,7 +116,7 @@ export function aiWait(text, state, stop) {
   const tick = () => {
     if (box.isConnected) seen = true; else if (seen) { clearInterval(timer); return; }
     const s = state();
-    line.textContent = [aiVia(s.model), s.t0 ? t('ai.sec', { n: Math.max(0, Math.round((Date.now() - s.t0) / 1000)) }) : ''].filter(Boolean).join(' · ');
+    line.textContent = [aiVia(s.model), s.t0 ? t('ai.sec', { n: Math.max(0, Math.round((Date.now() - s.t0) / 1000)) }).replace(' ', '\u00a0') : ''].filter(Boolean).join(' · ');
   };
   const timer = setInterval(tick, 1000); tick();
   return box;
@@ -131,10 +131,10 @@ export function whenCalm(root, fn) {
 export function errorBox(e, retry, intro) {
   const tech = [e?.provider, e?.model, e?.status ? 'HTTP ' + e.status : '', e?.code, String(e?.message || '').slice(0, 300)].filter(Boolean).join(' · ');
   const back = encodeURIComponent(location.hash || '#/');
-  return h('div.status.bad.err-box', icon('warn'), h('div.stack', { style: { gap: '8px' } },
-    intro ? h('b', intro) : null, h('span', errorText(e)),
-    tech ? h('details', h('summary', t('ai.err.details')), h('code', tech)) : null,
-    h('div.row', retry ? btn(t('ai.err.retry'), retry, 'soft', 'swap') : null, btn(t('ai.err.settings'), () => { location.hash = '#/settings/ai?back=' + back; }, 'ghost', 'gear'))));
+  return h('div.err-box', { role: 'alert' },
+    h('div.err-h', icon('warn'), h('p', intro ? h('b', intro + ' ') : null, errorText(e))),
+    h('div.err-act', retry ? btn(t('ai.err.retry'), retry, 'ghost', 'swap') : null, btn(t('ai.err.settings'), () => { location.hash = '#/settings/ai?back=' + back; }, 'ghost', 'gear')),
+    tech ? h('details', h('summary', t('ai.err.details')), h('code', tech)) : null);
 }
 export function errorText(e) {
   const code = e?.code || (e instanceof Error ? 'bug' : 'server');

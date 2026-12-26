@@ -442,9 +442,6 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 .qr{width:160px;background:#fff;border-radius:12px;padding:6px}
 .qr:empty{display:none}
 .qr svg{display:block;width:100%;height:auto}
-.err-box details summary{cursor:pointer;font-size:var(--t-s);min-height:32px;display:flex;align-items:center}
-.err-box code{display:block;font-size:12px;line-height:1.4;word-break:break-word;opacity:.85;white-space:pre-wrap}
-.err-box .row .btn{min-height:40px}
 
 /* ——— Computers and tablets in landscape: use the width ——— */
 @media (min-width:900px){
@@ -593,3 +590,11 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 .ai-log summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.ai-log .qa span{overflow-wrap:anywhere}
 .acc-card{margin-top:8px}.acc-card.on{justify-items:center;text-align:center;background:none;box-shadow:none;color:var(--fg);padding-block:4px}
 .acc-card h3{font-size:21px}.acc-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}.acc-list li{display:grid;grid-template-columns:28px 1fr;gap:8px;line-height:1.4}
+.err-box{display:grid;gap:10px;padding:12px 14px;border-radius:var(--r);background:var(--surface);color:var(--fg);font-size:var(--t-xs);line-height:1.45}
+.err-h{display:flex;gap:10px;align-items:flex-start}.err-h svg{width:18px;height:18px;flex:none;margin-top:1px;color:var(--accent-ink)}.err-h p{margin:0;color:var(--muted)}.err-h b{color:var(--fg);font-weight:600}
+.err-act{display:flex;flex-wrap:wrap;gap:8px}
+.err-act .btn,.ai-wait .btn{min-height:40px;padding:8px 14px;font-size:var(--t-xs);gap:6px;color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--border)}.err-act .btn svg{width:16px;height:16px}
+.err-box summary{cursor:pointer;min-height:28px;display:flex;align-items:center;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.err-box code{display:block;font-size:12px;line-height:1.4;word-break:break-word;opacity:.85;white-space:pre-wrap}
+.ai-wait{font-size:var(--t-xs);background:var(--surface);padding:10px 14px}
+@media (max-width:560px){.row>.btn{font-size:var(--t-s);padding:10px 12px;gap:7px}.row>.btn svg{width:18px;height:18px}.pic-tools>.btn{min-height:46px;flex:1 1 auto;font-size:14px;padding:10px}}
