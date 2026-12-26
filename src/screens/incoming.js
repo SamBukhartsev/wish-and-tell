@@ -3,7 +3,7 @@ import { h, put, svgEl, clean, uid } from '../util.js';
 import { t, ensureLang, tagLabel, togetherFor, lang, hasLang } from '../i18n.js';
 import { adoptLang } from '../lang.js';
 import { store } from '../store.js';
-import { topbar, btn, statusBox, errorBox, icon, toast, block } from '../ui.js';
+import { topbar, btn, errorBox, aiWait, icon, toast, block } from '../ui.js';
 import { safeUrl } from '../wishlist.js';
 import { syncAvailable, loadClaims, claimItem, unclaimItem, itemKey } from '../sync.js';
 import { readLink, unpackQs } from '../share.js';
@@ -128,13 +128,14 @@ export async function openWish(payload) {
       const note = h('div');
       const run = async (b) => {
         b.disabled = true;
-        note.replaceChildren(statusBox('', t('wish.ai.wait'), h('span.dots', { style: { marginInlineStart: '8px' } }, h('i'), h('i'), h('i'))));
+        const ctl = new AbortController(), st = { t0: Date.now(), model: '' };
+        note.replaceChildren(aiWait(t('wish.ai.wait'), () => st, () => ctl.abort()));
         try {
-          const g = await aiGifts(fake, lang(), guessCurrency(fake), 'a');
+          const g = await aiGifts(fake, lang(), guessCurrency(fake), 'a', { signal: ctl.signal, onModel: (m) => { st.model = m; } });
           showIdeas(g); box.remove();
           ideas.scrollIntoView({ behavior: 'smooth', block: 'start' });
           toast(t('wish.ai.done'));
-        } catch (err) { note.replaceChildren(errorBox(err, () => run(b))); b.disabled = false; }
+        } catch (err) { note.replaceChildren(...(err.code === 'aborted' ? [] : [errorBox(err, () => run(b))])); b.disabled = false; }
       };
       const b = btn(t('vault.ai.make'), (e) => run(e.currentTarget), 'lamp', 'spark');
       box.append(b, note);

@@ -36,6 +36,9 @@ export const store = {
   deck: (id) => (S.decks[id] && !S.decks[id].deleted ? S.decks[id] : null),
   saveDeck(d) { d.updatedAt = Date.now(); S.decks[d.id] = d; emit('deck', d); return d; },
   deleteDeck(id) { if (!S.decks[id]) return; S.decks[id] = { id, deleted: true, updatedAt: Date.now() }; emit('deck', S.decks[id]); },
+  // Drop an item from this device only (no deletion mark, nothing sent to the cloud).
+  forget(kind, id) { delete (kind === 'game' ? S.games : S.decks)[id]; persist(); },
+  forgetWishlist() { delete S.settings.wishlist; S.settings.updatedAt = 0; persist(); },
   // settings
   settings: () => S.settings,
   set(k, v) { S.settings[k] = v; S.settings.updatedAt = Date.now(); emit('settings', S.settings); },

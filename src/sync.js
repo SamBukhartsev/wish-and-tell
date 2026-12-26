@@ -92,6 +92,44 @@ const readMark = (uid) => {
   return { uid, up: {}, cur: {}, full: {} };
 };
 let flushSync = null;
+// Someone else signs in on this device: the previous person's games are safe in their account, so they leave this
+// browser. Whatever hadn't reached that account stays here, but never goes into the new one.
+function leaveOther(uid) {
+  const kept = new Set();
+  let prev = null; try { prev = JSON.parse(localStorage.getItem(MARK) || 'null'); } catch { /* none */ }
+  if (!prev?.uid || prev.uid === uid) { (prev?.kept || []).forEach((id) => kept.add(id)); return kept; }
+  for (const [kind, list] of [['game', store.allGames()], ['deck', store.allDecks()]]) {
+    for (const x of list) {
+      if (prev.up?.[x.id] == null) continue;
+      if ((x.updatedAt || 0) <= prev.up[x.id]) store.forget(kind, x.id); else kept.add(x.id);
+    }
+  }
+  store.forgetWishlist();
+  try { localStorage.setItem(MARK, JSON.stringify({ uid, up: {}, cur: {}, full: {}, kept: [...kept] })); } catch { /* storage full */ }
+  return kept;
+}
+// Everything this account keeps in the cloud: games, decks, wishlist, open question links, and the sign-in itself.
+export async function deleteAccount() {
+  await load();
+  const u = fb.au.currentUser;
+  if (!u) throw new Error('not signed in');
+  const { fs, db } = fb;
+  const games = store.allGames();
+  const links = games.filter((g) => g.remote?.role === 'host' && g.remote.sid && !g.done).map((g) => g.remote.sid);
+  const lists = [...new Set([store.settings().wishlist?.rid, ...games.map((g) => g.res?.list?.rid)].filter(Boolean))];
+  stop();
+  for (const sid of links) await closeSurvey(sid);
+  for (const id of lists) await fs.deleteDoc(fs.doc(db, 'lists', id)).catch(() => { /* made on another account */ });
+  for (const n of ['games', 'decks', 'meta']) {
+    const snap = await fs.getDocs(fs.collection(db, 'users', u.uid, n));
+    await Promise.all(snap.docs.map((d) => fs.deleteDoc(d.ref)));
+  }
+  ['wt:signed', 'wt:anon', MARK].forEach((k) => localStorage.removeItem(k));
+  store.wipe();
+  // Google asks to sign in again before removing an old session; the data is gone either way.
+  try { await fb.auth.deleteUser(u); } catch { await fb.auth.signOut(fb.au); }
+  set('off');
+}
 function start(uid) {
   stop();
   localStorage.setItem('wt:signed', '1');
@@ -99,6 +137,7 @@ function start(uid) {
   const { fs, db } = fb;
   const col = (n) => fs.collection(db, 'users', uid, n);
   const locals = (kind) => (kind === 'game' ? store.allGames() : store.allDecks());
+  const kept = leaveOther(uid);
   const mark = readMark(uid);            // up: item id → version known to be in the cloud; cur: how far we've read
   const saveMark = () => { try { localStorage.setItem(MARK, JSON.stringify(mark)); } catch { /* storage full: a full read next time */ } };
   const seen = (id, v) => { if ((v || 0) > (mark.up[id] || 0)) mark.up[id] = v || 0; };
@@ -112,7 +151,7 @@ function start(uid) {
       if (!ready[kind]) continue; // what the cloud has is not known yet: don't overwrite something newer
       for (const item of locals(kind)) {
         const v = item.updatedAt || 0;
-        if (v <= (mark.up[item.id] ?? -1) || sending.get(item.id) === v) continue;
+        if (kept.has(item.id) || v <= (mark.up[item.id] ?? -1) || sending.get(item.id) === v) continue;
         sending.set(item.id, v);
         jobs.push(fs.setDoc(fs.doc(db, 'users', uid, NAMES[kind], item.id), { ...clean(item), syncedAt: fs.serverTimestamp() })
           .then(() => { seen(item.id, v); (mark.kind ??= {})[item.id] = kind; saveMark(); }, (e) => set('error', e))

@@ -85,7 +85,9 @@ async function http(url, init, ms = 90000) {
     throw new AIError('network', String(e?.message || e)); // offline, DNS or blocked by CORS
   }
   let body = null, text = '';
-  try { text = await res.text(); body = text ? JSON.parse(text) : null; } catch { body = null; }
+  try { text = await res.text(); }
+  catch (e) { throw new AIError(e?.name === 'AbortError' || e?.name === 'TimeoutError' ? (init.signal?.aborted ? 'aborted' : 'timeout') : 'network', String(e?.message || e)); }
+  try { body = text ? JSON.parse(text) : null; } catch { body = null; }
   if (!res.ok) {
     const msg = body?.error?.message || body?.error?.code || body?.message || text.slice(0, 300) || res.statusText;
     const retryAfter = parseRetry(res.headers.get('retry-after'), body);
@@ -94,7 +96,8 @@ async function http(url, init, ms = 90000) {
     if (res.status === 401 || res.status === 403 || /api key|apikey|unauthor|invalid.*key|permission/.test(lower)) code = 'key';
     if (res.status === 429 || /quota|rate.?limit|exhausted|too many/.test(lower)) code = 'quota';
     if (res.status === 404 || /not found|does not exist|unknown model|no such model|model_not_found|is not supported/.test(lower)) code = res.status === 401 ? 'key' : 'model';
-    if (res.status === 402 || /insufficient|credit|billing|balance/.test(lower)) code = 'credits';
+    // Google's "exceeded your current quota, check your plan and billing" (429) is a limit, not an empty balance.
+    if (res.status === 402 || body?.error?.code === 'insufficient_quota' || (res.status !== 429 && /insufficient|credit|billing|balance/.test(lower))) code = 'credits';
     if (res.status === 400 && code === 'server') code = 'bad';
     if (code === 'server' && (res.status === 503 || /overload|unavailable|try again later/.test(lower))) code = 'busy';
     throw new AIError(code, msg, { status: res.status, retryAfter, body });
@@ -108,28 +111,79 @@ function parseRetry(h, body) {
   return null;
 }
 
-// ——— One chat call ———
-// Busy servers ("overloaded", 500/503) usually answer on a second try a moment later.
-async function tryTwice(cfg, model, o, tier) {
-  try { return await chatWith(cfg, model, o, tier); }
-  catch (e) {
-    const wait = e.code === 'server' || e.code === 'busy' || e.code === 'empty' ? 2500 : e.code === 'quota' && e.retryAfter && e.retryAfter <= 8 ? e.retryAfter * 1000 : 0;
-    if (!wait || o.signal?.aborted) throw e;
-    await sleep(wait);
-    return chatWith(cfg, model, o, tier);
-  }
+// ——— Request log: what was asked, of which model, how long it took and how it ended. No answers, no keys. ———
+const LOG = 'wt:ailog';
+export function aiLog() { try { return JSON.parse(localStorage.getItem(LOG) || '[]'); } catch { return []; } }
+function logCall(cfg, model, task, t0, e) {
+  let msg = e && e.code !== 'stopped' ? String(e.message || '').slice(0, 200) : '';
+  const key = cfg.keys?.[cfg.provider]; if (key && key.length > 6) msg = msg.split(key).join('…');
+  const row = { at: Date.now(), task: task || '', provider: cfg.provider, model, ms: Math.round(performance.now() - t0), res: e ? e.code || 'server' : 'ok', status: e?.status || 0, msg };
+  try { localStorage.setItem(LOG, JSON.stringify([row, ...aiLog()].slice(0, 20))); } catch { /* storage full */ }
 }
-export async function chat(cfg, o) {
-  const tier = o.tier || 'smart';
-  try { return await tryTwice(cfg, modelOf(cfg, tier), o, tier); }
-  catch (e) {
-    // The smartest models have the tightest free limits: if one is busy or unavailable, the fast one finishes the job.
-    const fast = modelOf(cfg, 'fast');
-    if (tier === 'smart' && fast && fast !== modelOf(cfg, 'smart') && ['quota', 'model', 'server', 'busy', 'timeout', 'empty'].includes(e.code)) return tryTwice(cfg, fast, { ...o, timeout: Math.max(o.timeout || 90000, 120000) }, 'fast');
-    // A fast model that this key doesn't have: use the chosen one instead.
-    if (tier === 'fast' && e.code === 'model' && modelOf(cfg, 'smart') !== modelOf(cfg, 'fast')) return chatWith(cfg, modelOf(cfg, 'smart'), o, 'smart');
-    throw e;
-  }
+
+// ——— One chat call ———
+// A model that just failed is tried last for a while, so the next request doesn't wait for it again.
+const cooling = new Map();
+const isCool = (cfg, m) => (cooling.get(cfg.provider + '|' + m) || 0) > Date.now();
+const noFree = (e) => /limit:\s*0\b/.test(e.message || ''); // this model isn't in the free plan at all
+function cool(cfg, model, e) {
+  const ms = { quota: noFree(e) ? 36e5 : Math.min(e.retryAfter || 300, 600) * 1000, model: 36e5, credits: 6e5, bad: 6e5, timeout: 18e4, busy: 6e4, server: 3e4 }[e.code];
+  if (ms) cooling.set(cfg.provider + '|' + model, Date.now() + ms);
+}
+// Nothing another model or another try could fix.
+const FATAL = ['key', 'auth', 'none', 'blocked'];
+const AGAIN = ['server', 'busy', 'empty', 'parse', 'network', 'quota'];
+// The whole request, with every retry, fits into o.timeout. If the first model is slow (o.hedge ms), the second one
+// starts alongside and the first good answer wins. o.parse checks the answer: a malformed one counts as a failure.
+export function chat(cfg, o) {
+  const total = o.timeout || 60000, end = performance.now() + total;
+  const smart = modelOf(cfg, 'smart'), fast = modelOf(cfg, 'fast');
+  let order = o.only ? [o.only] : [...new Set(o.tier === 'fast' ? [fast, smart] : [smart, fast])].filter(Boolean);
+  if (!order.length) order = [''];
+  const sorted = () => order.slice().sort((x, y) => isCool(cfg, x) - isCool(cfg, y));
+  const ctl = new AbortController();
+  return new Promise((resolve, reject) => {
+    let queue = sorted(), live = 0, again = false, settled = false, errs = [], hedge = 0, pause = 0;
+    const running = new Map(); // model → start time
+    const finish = (f, v, why = 'stopped') => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hedge); clearTimeout(pause); clearTimeout(limit); o.signal?.removeEventListener('abort', onAbort);
+      running.forEach((t0, m) => { const e = new AIError(why, why); logCall(cfg, m, o.task, t0, e); if (why === 'timeout' || (f === resolve && performance.now() - t0 > 10000)) cool(cfg, m, new AIError('timeout')); });
+      ctl.abort(); f(v);
+    };
+    const onAbort = () => finish(reject, new AIError('aborted', 'aborted'));
+    const limit = setTimeout(() => finish(reject, new AIError('timeout', `no answer in ${Math.round(total / 1000)} s`, { provider: cfg.provider, model: [...running.keys()].join(', ') }), 'timeout'), total);
+    if (o.signal?.aborted) { onAbort(); return; }
+    o.signal?.addEventListener('abort', onAbort);
+    const fire = () => {
+      clearTimeout(hedge);
+      if (settled || !queue.length) return;
+      const model = queue.shift(), t0 = performance.now();
+      live++; running.set(model, t0); o.onModel?.(model);
+      const tier = model === fast && (o.tier === 'fast' || model !== smart) ? 'fast' : 'smart';
+      Promise.resolve().then(() => chatWith(cfg, model, { ...o, signal: ctl.signal, timeout: total }, tier)).then((text) => (o.parse ? o.parse(text) : text)).then((v) => {
+        if (settled) return;
+        running.delete(model); logCall(cfg, model, o.task, t0); cooling.delete(cfg.provider + '|' + model); finish(resolve, v);
+      }, (e) => {
+        if (settled) return;
+        live--; running.delete(model);
+        if (!(e instanceof AIError)) e = new AIError('server', String(e?.message || e));
+        e.model ||= model; e.provider ||= cfg.provider; errs.push([model, e]);
+        logCall(cfg, model, o.task, t0, e); cool(cfg, model, e);
+        if (FATAL.includes(e.code)) { finish(reject, e); return; }
+        if (queue.length) { fire(); return; }
+        if (live) return; // the other model is still working
+        // Both failed: try again those that may recover soon, and tell the person about the failure that matters.
+        const pauseOf = (x) => (!AGAIN.includes(x.code) || noFree(x) ? Infinity : x.code === 'quota' ? (x.retryAfter ? x.retryAfter * 1000 + 300 : Infinity) : 1500);
+        const round = errs.splice(0).sort((x, y) => pauseOf(x[1]) - pauseOf(y[1])), wait = pauseOf(round[0][1]);
+        if (!again && performance.now() + wait + 5000 < end) { again = true; queue = round.filter(([, x]) => pauseOf(x) <= wait).map(([m]) => m); pause = setTimeout(fire, wait); return; }
+        finish(reject, round[0][1]);
+      });
+      if (o.hedge && queue.length) hedge = setTimeout(fire, o.hedge);
+    };
+    fire();
+  });
 }
 async function chatWith(cfg, model, o, tier) {
   try { return await chatRaw(cfg, model, o, tier); }
@@ -140,24 +194,31 @@ async function chatRaw(cfg, model, { system, user, json = false, maxTokens = 260
   if (!p) throw new AIError('none', 'AI is not connected');
   const key = cfg.keys?.[cfg.provider] || '';
   if (p.kind === 'gemini') return gemini(key, model, { system, user, json, temperature, signal, timeout, tier, maxTokens });
-  if (p.kind === 'puter') return puterChat(model, { system, user, maxTokens, temperature, timeout });
+  if (p.kind === 'puter') return puterChat(model, { system, user, maxTokens, temperature, timeout, signal });
   if (p.kind === 'anthropic') return anthropic(key, model, { system, user, maxTokens, temperature, signal, timeout });
   const base = (p.custom ? cfg.base : p.base).replace(/\/+$/, '');
   return openai(base, key, model, { system, user, json: json && cfg.json !== false, temperature, signal, timeout, extra: cfg.provider === 'openrouter' ? { 'HTTP-Referer': location.origin + location.pathname, 'X-Title': BRAND.name } : {} });
 }
 
+const thinkStep = new Map();
 async function gemini(key, model, o) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  const body = (thinking) => JSON.stringify({
+  const body = (level) => JSON.stringify({
     systemInstruction: { parts: [{ text: o.system }] },
     contents: [{ role: 'user', parts: [{ text: o.user }] }],
-    // Thinking costs tokens and time: none to speak of for quick questions, a little for the end results.
-    generationConfig: { temperature: o.temperature, ...(o.json ? { responseMimeType: 'application/json' } : {}), ...(thinking ? { thinkingConfig: { thinkingLevel: o.tier === 'fast' ? 'minimal' : 'low' } } : {}), ...(o.tier === 'fast' ? { maxOutputTokens: o.maxTokens + 1024 } : {}) },
+    // Thinking costs tokens and time: as little as the model allows.
+    generationConfig: { temperature: o.temperature, ...(o.json ? { responseMimeType: 'application/json' } : {}), ...(level ? { thinkingConfig: { thinkingLevel: level } } : {}), ...(o.tier === 'fast' ? { maxOutputTokens: o.maxTokens + (level === 'minimal' ? 1024 : 6144) } : {}) },
   });
-  const send = (thinking) => http(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body(thinking), signal: o.signal }, o.timeout);
+  // Not every model accepts every level (newer Flash ones refuse "minimal"): step up and remember what worked.
+  const steps = ['minimal', 'low', ''];
   let data;
-  try { data = await send(true); }
-  catch (e) { if (e.code === 'bad' && /think/i.test(e.message)) data = await send(false); else throw e; }
+  for (let i = thinkStep.get(model) ?? (o.tier === 'fast' ? 0 : 1); ; i++) {
+    try {
+      data = await http(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body(steps[i]), signal: o.signal }, o.timeout);
+      if (i > 0 && o.tier === 'fast') thinkStep.set(model, i);
+      break;
+    } catch (e) { if (e.status === 400 && /think/i.test(e.message) && i < 2) continue; throw e; }
+  }
   const c = data?.candidates?.[0];
   if (!c) throw new AIError(data?.promptFeedback?.blockReason ? 'blocked' : 'empty', data?.promptFeedback?.blockReason || 'empty');
   const text = (c.content?.parts || []).filter((x) => !x.thought && typeof x.text === 'string').map((x) => x.text).join('');
@@ -206,6 +267,7 @@ let puterLoad = null;
 export function loadPuter() {
   if (window.puter?.ai) return Promise.resolve(window.puter);
   puterLoad ||= new Promise((res, rej) => {
+    setTimeout(() => { if (!window.puter) puterLoad = null; rej(new AIError('network', 'puter did not load in 12 s')); }, 12000);
     const sc = document.createElement('script'); sc.src = 'https://js.puter.com/v2/'; sc.async = true;
     sc.onload = () => (window.puter ? res(window.puter) : rej(new AIError('network', 'puter did not load')));
     sc.onerror = () => { puterLoad = null; rej(new AIError('network', 'puter did not load')); };
@@ -232,7 +294,7 @@ async function puterChat(model, o) {
   if (model) opts.model = model;
   let r;
   try {
-    r = await Promise.race([P.ai.chat([{ role: 'system', content: o.system }, { role: 'user', content: o.user }], opts), new Promise((_, rej) => setTimeout(() => rej(new AIError('timeout', 'timeout')), o.timeout))]);
+    r = await Promise.race([P.ai.chat([{ role: 'system', content: o.system }, { role: 'user', content: o.user }], opts), new Promise((_, rej) => { setTimeout(() => rej(new AIError('timeout', 'timeout')), o.timeout); o.signal?.addEventListener('abort', () => rej(new AIError('aborted', 'aborted'))); })]);
   } catch (e) { throw e instanceof AIError ? e : puterError(e); }
   if (r?.error) throw puterError(r);
   const c = r?.message?.content;

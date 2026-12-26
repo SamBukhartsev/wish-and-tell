@@ -1,11 +1,11 @@
 import { h, copyText, fmtDate } from '../util.js';
 import { t, lang, ensureLang, tagLabel } from '../i18n.js';
 import { store } from '../store.js';
-import { topbar, icon, btn, iconBtn, toast, statusBox, errorBox, waitBox } from '../ui.js';
+import { topbar, icon, btn, iconBtn, toast, errorBox, aiWait, whenCalm } from '../ui.js';
 import { listEditor, toggleInList, inList, listText, shareText, copyListBtn } from '../wishlist.js';
 import * as E from '../engine.js';
 import { CURRENCIES, USD_RATE } from '../data/bank.js';
-import { hashPin, giftsFor, giftIdeas, setEnv, aiBusy } from '../game.js';
+import { hashPin, giftsFor, giftIdeas, setEnv, aiState, onAI, stopAI } from '../game.js';
 import { aiReady } from '../ai/index.js';
 import { printNode } from '../share.js';
 import { go } from '../nav.js';
@@ -60,7 +60,7 @@ export default async function vault(id) {
     const pin = h('input.inp.pin', { type: 'password', inputmode: 'numeric', maxlength: 8, autocomplete: 'off', 'aria-label': t('vault.pin') });
     const err = h('p.err-t', { hidden: true }, t('vault.wrong'));
     const open = async () => {
-      if (await hashPin(pin.value.trim(), game.host.salt) === game.host.pin) { unlocked.add(game.id); paint(); if (aiReady() && !(game.res?.gifts && !game.res.gifts.auto) && !aiBusy(game.id)) makeAI(false); }
+      if (await hashPin(pin.value.trim(), game.host.salt) === game.host.pin) { unlocked.add(game.id); paint(); autoAI(); }
       else { err.hidden = false; pin.value = ''; pin.focus(); }
     };
     pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
@@ -104,10 +104,11 @@ export default async function vault(id) {
       h('header.blk-h', h('span.blk-ic', { 'aria-hidden': 'true' }, '✉️'), h('h3', isReply ? t('vault.title.reply', { name: who.name }) : t('vault.title')), sel),
       h('p.sub.small', isReply ? t('vault.reply.d', { name: who.name }) : t('vault.d')),
       cur !== base && live ? h('p.sub.small', t('vault.cur.live', { a: base, b: cur, v: live.v.toFixed(live.v < 1 ? 4 : 2), d: live.d }), ' ', h('a', { href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener' }, 'Rates By Exchange Rate API')) : null));
-    if (aiBusy(game.id) || busy) parts.push(statusBox('', t('vault.ai.working'), h('span.dots', { style: { marginInlineStart: '8px' } }, h('i'), h('i'), h('i'))));
+    const work = aiState(game.id, 'gifts'), failed = work.error && work.error.code !== 'aborted' && aiReady();
+    if (work.busy) parts.push(aiWait(t('vault.ai.working'), () => aiState(game.id, 'gifts'), () => stopAI(game.id, 'gifts')));
+    else if (failed) parts.push(errorBox(work.error, () => makeAI(true)));
     else if (!ai && aiReady()) parts.push(btn(t('vault.ai.make'), () => makeAI(false), 'lamp', 'spark'));
     else if (!ai) parts.push(h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai?back=' + encodeURIComponent(location.hash)) }, icon('spark'), h('div', h('b', t('vault.noai')), h('span', t('vault.noai.d')))));
-    if (errMsg) parts.push(errorBox(errMsg, () => makeAI(true)));
     const nav = [['concrete', '🎯', t('vault.concrete'), data.concrete?.length], ['wl', '📝', t('wl.title.host'), 1], ['set0', '🎁', data.sets?.[0]?.title, data.sets?.length], ['th0', '🧭', t('vault.general'), data.themes?.length], ['together', '🫶', t('vault.together'), data.together?.length], ['tips', '🔎', t('vault.tips'), data.tips?.length]]
       .filter((x) => x[3] && x[2]).map(([id, e, label]) => h('button.jump', { type: 'button', onclick: () => root.querySelector('#b-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, e + ' ' + label));
     parts.push(h('nav.jumps', { 'aria-label': t('vault.title') }, nav));
@@ -159,7 +160,7 @@ export default async function vault(id) {
     box.append(h('h2', t('res.answers')), ...game.qs.map((q, i) => { const a = E.answerTexts(game, i); return a.length ? h('div.pp', h('b', `${i + 1}. ${q.text}`), h('div', a.join('; '))) : null; }).filter(Boolean));
     printNode(box, `${BRAND.short} ${who.name}`);
   }
-  let busy = false, errMsg = '', editor = null, curM = (x) => x;
+  let editor = null, curM = (x) => x;
   // A small button on every idea: put it in (or take it out of) the host's own list.
   function plus(i) {
     const b = iconBtn(inList(game, i.name) ? 'check' : 'plus', t('wl.addthis'), () => {
@@ -179,19 +180,16 @@ export default async function vault(id) {
   }
   function paintSaid(b) { const on = inList(game, b.dataset.name); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✓ ' + t('wl.added') : '+ ' + t('wl.togifts'); }
   function syncPlus() { root.querySelectorAll('.said-add').forEach(paintSaid); root.querySelectorAll('.idea-add').forEach((b) => { const on = inList(game, b.dataset.name); b.classList.toggle('on', on); b.replaceChildren(icon(on ? 'check' : 'plus')); }); }
-  async function makeAI(force) {
-    busy = true; errMsg = ''; paint();
-    try { await giftsFor(game, { force }); } catch (e) { errMsg = e; }
-    busy = false; game = store.game(game.id); paint();
-  }
+  function makeAI(force) { giftsFor(game, { force }).catch(() => { /* shown by paint() */ }); paint(); }
+  // On first open only; after a failure or a stop the next try is up to the person.
+  function autoAI() { const s = aiState(game.id, 'gifts'); if (aiReady() && !(game.res?.gifts && !game.res.gifts.auto) && !s.busy && !s.error) makeAI(false); }
   function paint() {
     const locked = game.mode === 'interview' && game.host?.pin && !unlocked.has(game.id);
     if (!locked && game.env && game.env !== 'open') game = setEnv(game, 'open');
     root.replaceChildren(topbar(isReply ? t('vault.title.reply', { name: who.name }) : t('vault.title'), { back: `#/result/${game.id}` }), ...(locked ? lockView() : ideasView()));
   }
   paint();
-  // Start AI ideas on first open if they are not there yet.
-  if (aiReady() && !(game.res?.gifts && !game.res.gifts.auto) && !aiBusy(game.id) && (game.mode !== 'interview' || unlocked.has(game.id))) makeAI(false);
-  void waitBox;
+  onAI('vault', game.id, (g) => whenCalm(root, () => { if (g) { game = g; paint(); } }));
+  if (game.mode !== 'interview' || !game.host?.pin || unlocked.has(game.id)) autoAI();
   return { node: root, title: t('vault.title') };
 }

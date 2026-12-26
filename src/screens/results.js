@@ -1,10 +1,10 @@
 import { h, svgEl, fmtDate, uid } from '../util.js';
 import { t, lang, ensureLang, tagLabel, togetherFor } from '../i18n.js';
 import { store } from '../store.js';
-import { topbar, icon, btn, toast, chips, sheet, statusBox, errorText, waitBox } from '../ui.js';
+import { topbar, icon, btn, toast, chips, sheet, statusBox, errorBox, aiWait, whenCalm } from '../ui.js';
 import * as E from '../engine.js';
 import { render as avatarSvg } from '../avatar.js';
-import { ideaCount, hasEnvelope, setEnv, ensureAutoResults, aiResults, aiBusy, autoAvatar, addMore, newGame } from '../game.js';
+import { ideaCount, hasEnvelope, setEnv, ensureAutoResults, aiResults, aiState, onAI, stopAI, autoAvatar, addMore, newGame } from '../game.js';
 import { aiReady } from '../ai/index.js';
 import { makeLink, packQs, shareLink, qrSvg, storyCard, shareStory, printNode, appUrl } from '../share.js';
 import { go, rerender } from '../nav.js';
@@ -71,7 +71,14 @@ export default async function results(id) {
   const root = h('div.screen.results');
   let first = true;
   const refresh = () => { game = store.game(id); if (game) { paint(); } };
-  const aiStatus = () => (aiBusy(game.id) ? statusBox('', t('res.ai.working')) : null);
+  // The built-in portrait is already on screen; this only says what AI is doing to improve it.
+  const retryAI = () => { aiResults(game, { force: true }); paint(); };
+  const aiStatus = () => {
+    const s = aiState(game.id, 'look');
+    if (s.busy) return aiWait(t('res.ai.working'), () => aiState(game.id, 'look'), () => stopAI(game.id, 'look'));
+    if (!s.error || !aiReady() || game.env === 'player') return null;
+    return s.error.code === 'aborted' ? btn(t('res.ai.run'), retryAI, 'ghost w', 'spark') : errorBox(s.error, retryAI, t('res.ai.fail'));
+  };
 
   // Next to each other, on one phone: first the portrait alone, for the person who answered; then the phone goes back.
   let ready = false;
@@ -204,10 +211,11 @@ export default async function results(id) {
     root.replaceChildren(topbar(title, { back: held ? handBack : '#/' }), ...body.flat().filter(Boolean), held || game.env === 'hand' ? '' : h('a.btn.link', { href: '#/', style: { justifySelf: 'center' } }, t('home')));
     first = false;
   }
+  // Start before the first paint, so the page doesn't jump a moment later.
+  onAI('results', game.id, () => whenCalm(root, refresh));
+  aiResults(game);
   await paint();
   if (game.remote?.role === 'player' && !game.remote.sent) pushReply();
-  const job = aiResults(game, refresh);
-  if (job) paint();
   return { node: root, title: game.players[0]?.name || '' };
 }
 

@@ -2,10 +2,10 @@ import { h, put } from '../util.js';
 import { t, lang } from '../i18n.js';
 import { changeLang } from '../lang.js';
 import { store } from '../store.js';
-import { topbar, icon, btn, chips, statusBox, errorText, toast, confirmSheet, langPill } from '../ui.js';
+import { topbar, icon, btn, chips, statusBox, errorText, toast, confirmSheet, langPill, safetySheet } from '../ui.js';
 import { PROVIDERS, loadAI, saveAI, aiReady, modelOf, pickTiers, openrouterStart, puterSignIn, loadPuter } from '../ai/providers.js';
-import { aiCheck, aiPing } from '../ai/index.js';
-import { syncAvailable, syncState, signIn, signOut, onSync } from '../sync.js';
+import { aiCheck, aiPing, aiLog } from '../ai/index.js';
+import { syncAvailable, syncState, signIn, signOut, deleteAccount, onSync } from '../sync.js';
 import { download } from '../share.js';
 import { go, rerender } from '../nav.js';
 import { BRAND } from '../brand.js';
@@ -81,11 +81,8 @@ export default function settings(section, query = '') {
       } else save();
       b.disabled = true; testState = { kind: '', text: t('ai.testing') }; paint();
       try {
-        if (chosen === 'custom') {
-          const r = await aiPing(lang());
-          testState = { kind: 'ok', text: t('ai.test.ok', { model: modelOf(cfg), ms: r.ms, hello: r.hello }) };
-        } else {
-          // Listing models takes a second and spends no tokens, unlike a test question.
+        if (chosen !== 'custom') {
+          // What this key can use, and which models suit quick and careful work.
           const r = await aiCheck();
           const c = loadAI();
           const tiers = pickTiers(chosen, r.list);
@@ -94,8 +91,13 @@ export default function settings(section, query = '') {
           if (!c.models?.[chosen] || (ids.length && !ids.includes(c.models[chosen]))) c.models = { ...c.models, [chosen]: tiers.smart };
           c.fast = { ...c.fast, [chosen]: tiers.fast };
           saveAI(c); cfg = c; models = r.list;
-          testState = { kind: 'ok', text: t('ai.test.ok', { model: modelOf(c), ms: r.ms, hello: t('ai.models.loaded', { n: ids.length }) }) };
         }
+        // A key can list models and still get no answers from them, so ask both a real question.
+        const main = modelOf(cfg), quick = modelOf(cfg, 'fast');
+        const [m, q] = await Promise.allSettled([aiPing(lang(), main), quick !== main ? aiPing(lang(), quick) : Promise.reject(null)]);
+        if (m.status === 'fulfilled') testState = { kind: 'ok', text: t('ai.test.ok', { model: main, ms: m.value.ms, hello: m.value.hello }) };
+        else if (q.status === 'fulfilled') testState = { kind: 'ok', text: t('ai.test.half', { good: quick, bad: main }) + ' ' + errorText(m.reason) };
+        else throw m.reason;
       } catch (e) { testState = { kind: 'bad', text: errorText(e) + (e?.message && e.code !== 'network' ? ` (${String(e.message).slice(0, 140)})` : '') }; }
       paint();
     }
@@ -116,11 +118,22 @@ export default function settings(section, query = '') {
     );
     put(sec, h('h2', t('set.ai')), h('p.sub', t('ai.intro')),
       ready ? statusBox('ok', t('ai.on', { name: P.name, model: modelOf(cfg) })) : statusBox('', t('ai.off')),
+      ready && !P.nokey && cfg.keys?.[chosen] ? h('p.sub.small', t('ai.key.here', { k: cfg.keys[chosen].slice(-4) })) : null,
       backTo && ready && testState?.kind !== 'ok' ? btn(t('ai.backto'), () => go(backTo), 'soft w', 'arrowNext') : null,
       list, panel,
       aiReady(cfg) ? btn(t('ai.disconnect'), () => { const c = loadAI(); c.provider = 'none'; if (chosen === 'puter') { c.keys = { ...c.keys, puter: '' }; try { window.puter?.auth?.signOut(); } catch { /* not loaded */ } } saveAI(c); cfg = c; testState = null; paint(); toast(t('ai.disconnected')); }, 'ghost') : null,
-      h('p.sub.small', t('ai.privacy')));
+      logBox(), h('p.sub.small', t('ai.privacy')));
     return sec;
+  }
+  // What AI was asked lately and how it went: the first place to look when something seems stuck.
+  function logBox() {
+    const rows = aiLog();
+    if (!rows.length) return null;
+    const time = (at) => new Date(at).toLocaleTimeString(lang(), { hour: '2-digit', minute: '2-digit' });
+    return h('details.ai-log', h('summary', t('ai.log')), h('div', rows.map((r) => h('div.qa',
+      h('b', `${r.res === 'ok' ? '✅' : r.res === 'stopped' ? '⏹️' : '⚠️'} ${t('ai.task.' + r.task)} · ${t('ai.sec', { n: (r.ms / 1000).toFixed(1) })}`),
+      h('span', `${time(r.at)} · ${PROVIDERS[r.provider]?.name || r.provider} · ${r.model}`),
+      r.res === 'ok' ? null : h('span', (r.res === 'stopped' ? t('ai.log.stopped') : errorText({ code: r.res })) + (r.status ? ` HTTP ${r.status}.` : '') + (r.msg ? ' ' + r.msg : ''))))));
   }
 
   function accountBox() {
@@ -130,10 +143,10 @@ export default function settings(section, query = '') {
     if (s.user) {
       put(box, h('div.account', s.user.photo ? h('img', { src: s.user.photo, alt: '', referrerpolicy: 'no-referrer' }) : icon('user'), h('div', h('b', s.user.name || s.user.email), h('div.sub.small', s.user.email))),
         statusBox(s.status === 'error' ? 'bad' : 'ok', s.status === 'error' ? t('sync.error', { e: s.error }) : t('sync.on')),
-        btn(t('sync.signout'), async () => { await signOut(); paint(); }, 'ghost'));
+        btn(t('sync.signout'), async () => { await signOut(); paint(); }, 'ghost'), btn(t('safe.t'), safetySheet, 'ghost', 'lock'));
     } else {
       put(box, h('p.sub', t('sync.text')), s.error ? statusBox('bad', t('sync.error', { e: s.error })) : null,
-        btn(s.status === 'connecting' ? t('sync.connecting') : t('sync.signin'), async (e) => { e.currentTarget.disabled = true; try { await signIn(); } catch (err) { toast(t('sync.error', { e: err.code || err.message })); } paint(); }, 'lamp', 'cloud'));
+        btn(s.status === 'connecting' ? t('sync.connecting') : t('sync.signin'), async (e) => { e.currentTarget.disabled = true; try { await signIn(); } catch (err) { toast(t('sync.error', { e: err.code || err.message })); } paint(); }, 'lamp', 'cloud'), btn(t('safe.t'), safetySheet, 'ghost', 'lock'));
     }
     return box;
   }
@@ -145,7 +158,13 @@ export default function settings(section, query = '') {
     } });
     return h('section.paper.set-group', h('h2', t('set.data')), h('p.sub', t('data.text')),
       h('div.row', btn(t('data.export'), () => download(new Blob([store.exportAll()], { type: 'application/json' }), `wish-and-tell-${new Date().toISOString().slice(0, 10)}.json`), 'ghost', 'download'), btn(t('data.import'), () => file.click(), 'ghost')), file,
-      btn(t('data.wipe'), async () => { if (await confirmSheet(t('data.wipe.q'), t('data.wipe.t'), t('delete'), true)) { store.wipe(); go('#/'); } }, 'ghost', 'trash'));
+      btn(t('data.wipe'), async () => { if (await confirmSheet(t('data.wipe.q'), t('data.wipe.t'), t('delete'), true)) { store.wipe(); go('#/'); } }, 'ghost', 'trash'),
+      syncState().user ? btn(t('acc.del'), async (e) => {
+        const b = e.currentTarget;
+        if (!(await confirmSheet(t('acc.del') + '?', t('acc.del.t'), t('delete'), true))) return;
+        b.disabled = true;
+        try { await deleteAccount(); toast(t('acc.del.done')); go('#/'); } catch (err) { b.disabled = false; toast(t('sync.error', { e: err.code || err.message })); }
+      }, 'ghost', 'trash') : null);
   }
   function aboutBox() {
     return h('section.paper.set-group', h('h2', t('set.about')), h('p', t('about.text', { name: BRAND.name })),

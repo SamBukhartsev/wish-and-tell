@@ -1,7 +1,7 @@
 import { h, put, uid } from '../util.js';
 import { t, deckName, deckAbout, qText, angles, lang } from '../i18n.js';
 import { store } from '../store.js';
-import { topbar, icon, btn, chips, sheet, statusBox, errorBox, waitBox, confirmSheet, input } from '../ui.js';
+import { topbar, icon, btn, chips, sheet, statusBox, errorBox, aiWait, confirmSheet, input } from '../ui.js';
 import { DECKS, QUESTIONS } from '../data/bank.js';
 import { aiReady, aiDeck } from '../ai/index.js';
 import { go } from '../nav.js';
@@ -30,18 +30,20 @@ export default function decks() {
   const builtIn = DECKS.map((d) => deckCard({ id: d.id, name: deckName(d.id), about: deckAbout(d.id), color: d.color, qs: QUESTIONS.filter((q) => q.deck === d.id).map((q) => qText(q.id, '')?.text || q.id) }));
   const mine = store.decks().map((d) => deckCard({ id: d.id, name: d.name, about: d.focus, color: '#B9A6F5', qs: d.qs.map((q) => q.text), custom: true }));
   async function generate(b) {
-    b.disabled = true; out.replaceChildren(waitBox(t('decks.ai.wait')));
+    b.disabled = true;
+    const ctl = new AbortController(), st = { t0: Date.now(), model: '' };
+    out.replaceChildren(aiWait(t('decks.ai.wait'), () => st, () => ctl.abort()));
     try {
       const used = [...new Set([...store.decks().flatMap((d) => d.qs.map((q) => q.text)), ...store.games().flatMap((g) => g.qs.map((q) => q.text))])].slice(-120);
       const surprise = angle === angles()[0];
-      const d = await aiDeck(angle, topic.value.trim(), used, lang(), surprise);
+      const d = await aiDeck(angle, topic.value.trim(), used, lang(), surprise, { signal: ctl.signal, onModel: (m) => { st.model = m; } });
       const deck = { id: 'u_' + uid(8), name: d.name, focus: d.focus, qs: d.qs.map((q) => ({ ...q, deck: null })), lang: lang(), createdAt: Date.now() };
       deck.qs.forEach((q) => { q.deck = deck.id; });
       store.saveDeck(deck);
       out.replaceChildren(statusBox('ok', t('decks.ai.done', { name: deck.name })), btn(t('decks.play'), () => playSheet(deck.id), 'lamp'));
       if (!mineBox.firstChild) mineBox.append(h('div.section-h', t('decks.mine')));
       mineBox.firstChild.after(deckCard({ id: deck.id, name: deck.name, about: deck.focus, color: '#B9A6F5', qs: deck.qs.map((q) => q.text), custom: true }));
-    } catch (e) { out.replaceChildren(errorBox(e)); }
+    } catch (e) { out.replaceChildren(...(e.code === 'aborted' ? [] : [errorBox(e, () => generate(b))])); }
     b.disabled = false;
   }
   const aiBox = aiReady()

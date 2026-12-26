@@ -1,4 +1,5 @@
 // Shared UI pieces: icons, sheets, toasts, form controls.
+import { aiVia } from './ai/index.js';
 import { h, put, svgEl } from './util.js';
 import { t, LANGS, lang, langInfo } from './i18n.js';
 
@@ -107,18 +108,44 @@ export function field(label, input, hint) {
 export const input = (props = {}) => h('input.inp', { type: 'text', autocomplete: 'off', ...props });
 export function waitBox(text) { return h('div.wait', h('span.dots', h('i'), h('i'), h('i')), h('p', text)); }
 export function statusBox(kind, text, extra) { return h('div.status.' + kind, icon(kind === 'ok' ? 'ok' : kind === 'bad' ? 'warn' : 'info'), h('div', text, extra || null)); }
+// AI at work: which service and model, how many seconds so far, and a way to stop. state() → { t0, model }, read every second.
+export function aiWait(text, state, stop) {
+  const line = h('small.ai-line');
+  const box = h('div.status.ai-wait', { role: 'status' }, icon('spark'), h('div', h('span', text), line), stop ? btn(t('ai.stop'), (e) => { e.currentTarget.disabled = true; stop(); }, 'ghost') : null);
+  let seen = false;
+  const tick = () => {
+    if (box.isConnected) seen = true; else if (seen) { clearInterval(timer); return; }
+    const s = state();
+    line.textContent = [aiVia(s.model), s.t0 ? t('ai.sec', { n: Math.max(0, Math.round((Date.now() - s.t0) / 1000)) }) : ''].filter(Boolean).join(' · ');
+  };
+  const timer = setInterval(tick, 1000); tick();
+  return box;
+}
+// Repaint now, or once the person has finished typing.
+export function whenCalm(root, fn) {
+  const a = document.activeElement;
+  if (a && root.contains(a) && a.matches('input,textarea,select')) a.addEventListener('blur', () => setTimeout(() => whenCalm(root, fn), 250), { once: true });
+  else fn();
+}
 // An AI error people can act on: the plain reason, the technical details folded away, and the two ways forward.
-export function errorBox(e, retry) {
+export function errorBox(e, retry, intro) {
   const tech = [e?.provider, e?.model, e?.status ? 'HTTP ' + e.status : '', e?.code, String(e?.message || '').slice(0, 300)].filter(Boolean).join(' · ');
   const back = encodeURIComponent(location.hash || '#/');
   return h('div.status.bad.err-box', icon('warn'), h('div.stack', { style: { gap: '8px' } },
-    h('span', errorText(e)),
+    intro ? h('b', intro) : null, h('span', errorText(e)),
     tech ? h('details', h('summary', t('ai.err.details')), h('code', tech)) : null,
     h('div.row', retry ? btn(t('ai.err.retry'), retry, 'soft', 'swap') : null, btn(t('ai.err.settings'), () => { location.hash = '#/settings/ai?back=' + back; }, 'ghost', 'gear'))));
 }
 export function errorText(e) {
   const code = e?.code || (e instanceof Error ? 'bug' : 'server');
   return t('ai.err.' + code) !== 'ai.err.' + code ? t('ai.err.' + code) : t('ai.err.server');
+}
+
+// Where the answers live and who can open them, in plain words.
+export function safetySheet() {
+  sheet((close) => h('div.stack', h('h2', t('safe.t')),
+    h('ul.acc-list', [['🔑', 'safe.1'], ['☁️', 'safe.2'], ['👤', 'safe.3'], ['🔗', 'safe.4'], ['✨', 'safe.5'], ['🗑️', 'safe.6']].map(([e, k]) => h('li', h('span', { 'aria-hidden': 'true' }, e), t(k)))),
+    btn(t('play.done'), close, 'soft w')));
 }
 
 // Language picker: a pill with the current language that opens the full list.

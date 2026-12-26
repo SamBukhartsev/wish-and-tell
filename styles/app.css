@@ -588,3 +588,8 @@ details.more>div{display:grid;gap:var(--s4);padding-top:6px}
 .claim.mine .btn{width:auto;margin:0}
 .claim-head{display:grid;gap:8px}
 .inp.bad{box-shadow:inset 0 0 0 2px var(--error,#C4553B)}
+.ai-wait{align-items:center}.ai-wait>div{flex:1;min-width:0;display:grid;gap:2px}.ai-wait>svg{color:var(--accent)}.ai-wait .btn{min-height:40px;flex:none}
+.ai-line{font-size:12px;opacity:.8;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ai-log summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.ai-log .qa span{overflow-wrap:anywhere}
+.acc-card{margin-top:8px}.acc-card.on{justify-items:center;text-align:center;background:none;box-shadow:none;color:var(--fg);padding-block:4px}
+.acc-card h3{font-size:21px}.acc-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}.acc-list li{display:grid;grid-template-columns:28px 1fr;gap:8px;line-height:1.4}

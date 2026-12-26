@@ -1,7 +1,7 @@
 import { h, svgEl, fmtDate } from '../util.js';
 import { t, lang } from '../i18n.js';
 import { store } from '../store.js';
-import { icon, iconBtn, menuSheet, confirmSheet, sheet, btn, langPill, toast } from '../ui.js';
+import { icon, iconBtn, menuSheet, confirmSheet, sheet, btn, langPill, toast, safetySheet } from '../ui.js';
 import { syncAvailable, syncState, signIn, signOut, onSync } from '../sync.js';
 import { render as avatarSvg, baseFigure } from '../avatar.js';
 import { aiReady } from '../ai/index.js';
@@ -93,7 +93,7 @@ export default function home() {
       aiReady() ? null : h('button.note-card', { type: 'button', onclick: () => go('#/settings/ai') }, icon('spark'), h('div', h('b', t('home.ai.title')), h('span', t('home.ai.text')))),
       games.length ? h('div.section-h', h('span', t('home.games'))) : null,
       games.length ? list : null,
-      h('p.sub.center.small', { style: { marginTop: '8px' } }, t('home.privacy')),
+      accountCard(),
     ),
     title: '',
   };
@@ -110,6 +110,25 @@ function mode(kind, onclick) {
   return h('button.mode', { type: 'button', onclick }, h('span.ic', icon(MODE_ICON[kind])), h('b', t('mode.' + kind)), h('span', t('mode.' + kind + '.d')));
 }
 export { btn };
+
+// Why sign in, and what happens to the answers: the reason first, the safety details one tap away.
+function accountCard() {
+  if (!syncAvailable()) return null;
+  const box = h('section.paper.stack.acc-card');
+  const put = (el, ...kids) => el.replaceChildren(...kids);
+  const paint = () => {
+    const { user, status } = syncState();
+    box.classList.toggle('on', !!user);
+    if (user) { put(box, h('p.sub.small', '☁️ ' + t('home.acc.on')), btn(t('safe.t'), safetySheet, 'link')); return; }
+    put(box, h('h3', t('home.acc.t')),
+      h('ul.acc-list', [['📱', 'home.acc.1'], ['🛟', 'home.acc.2'], ['🔒', 'home.acc.3']].map(([e, k]) => h('li', h('span', { 'aria-hidden': 'true' }, e), t(k)))),
+      btn(status === 'connecting' ? t('sync.connecting') : t('sync.signin'), async (e) => { e.currentTarget.disabled = true; try { await signIn(); } catch (err) { toast(t('sync.error', { e: err.code || err.message })); } paint(); }, 'lamp w', 'user'),
+      btn(t('safe.t'), safetySheet, 'link'), h('p.sub.small.center', t('home.acc.no')));
+  };
+  paint();
+  const off = onSync(() => { if (!box.isConnected) return off(); paint(); });
+  return box;
+}
 
 // Top-right account button: a silhouette when signed out, the person's photo when signed in.
 function accountBtn() {

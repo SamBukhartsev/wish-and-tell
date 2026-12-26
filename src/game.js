@@ -52,7 +52,7 @@ export function maybeFollowup(game, onAdded) {
 // Add more questions after the end ("5 more").
 export async function addMore(game, n = 5) {
   let extra = [];
-  if (aiReady()) { try { extra = await aiFollowups(game, n, game.lang, { interactive: true }); } catch { extra = []; } }
+  if (aiReady()) { try { extra = await aiFollowups(game, n, game.lang); } catch { extra = []; } }
   if (extra.length < n) {
     const usedHere = new Set(game.qs.map((q) => q.id).filter(Boolean));
     const used = new Set([...E.usedIds(store.games(), game.players[0].name), ...usedHere]);
@@ -79,39 +79,50 @@ export function ensureAutoResults(game) {
   if (changed) store.saveGame(game);
   return game;
 }
-const busy = new Map();
-// Upgrade results with AI in the background; calls back with the updated game.
-export function aiResults(game, onUpdate) {
-  if (!aiReady() || busy.get(game.id)) return null;
-  const jobs = [];
-  const p0 = game.players[0];
-  const auto = (pid) => game.res.avatar?.[pid]?.traits || autoAvatar(game, pid).traits;
-  if (game.mode === 'interview' && game.res.avatar?.[p0.id]?.src !== 'ai') {
-    jobs.push(aiCharacter(game, p0.id, game.lang, auto(p0.id)).then((av) => { const g = store.game(game.id); if (!g) return; g.res.avatar[p0.id] = { ...av, svg: g.res.avatar[p0.id]?.svg }; store.saveGame(g); onUpdate?.(g); }));
-  }
-  if (game.mode === 'self' && game.res.portrait?.auto) {
-    jobs.push(aiPortrait(game, game.lang, auto(p0.id)).then((r) => { const g = store.game(game.id); if (!g) return; g.res.portrait = r.portrait; g.res.avatar[p0.id] = r.avatar; store.saveGame(g); onUpdate?.(g); }));
-  }
-  if (game.mode === 'interview' && !game.res.gifts) {
-    jobs.push(giftsFor(game).then(() => onUpdate?.(store.game(game.id))));
-  }
-  if (!jobs.length) return null;
-  const p = Promise.allSettled(jobs).finally(() => { busy.delete(game.id); onUpdate?.(store.game(game.id)); });
-  busy.set(game.id, p);
-  return p;
+// ——— AI work in the background ———
+// One record per game and kind ('look' — portrait and character, 'gifts'): when it started, how to stop it, how it failed.
+// Screens subscribe by name, so leaving and coming back in the middle still shows the result.
+const work = new Map(), screens = new Map();
+const wid = (id, kind) => id + ':' + kind;
+export const aiState = (id, kind) => { const w = work.get(wid(id, kind)); return { busy: !!w?.promise, t0: w?.t0 || 0, model: w?.model || '', error: w?.error || null }; };
+export const onAI = (screen, id, fn) => screens.set(screen, { id, fn });
+export const stopAI = (id, kind) => work.get(wid(id, kind))?.ctl.abort();
+const tell = (id) => screens.forEach((s) => { if (s.id === id) s.fn(store.game(id)); });
+function runAI(id, kind, job) {
+  const now = work.get(wid(id, kind));
+  if (now?.promise) return now.promise;
+  const w = { t0: Date.now(), ctl: new AbortController(), error: null };
+  w.promise = job({ signal: w.ctl.signal, onModel: (m) => { w.model = m; } }).then((v) => { w.promise = null; tell(id); return v; }, (e) => { w.promise = null; w.error = e; tell(id); throw e; });
+  work.set(wid(id, kind), w);
+  return w.promise;
 }
-export const aiBusy = (id) => !!busy.get(id);
+// Upgrade results with AI. A failure is remembered, so opening the page again doesn't start another long wait by itself.
+export function aiResults(game, { force = false } = {}) {
+  if (!aiReady()) return;
+  const p0 = game.players[0], free = (kind) => force || !aiState(game.id, kind).error;
+  const traits = game.res.avatar?.[p0.id]?.traits || autoAvatar(game, p0.id).traits;
+  const put = (f) => { const g = store.game(game.id); if (g) { f(g); store.saveGame(g); } };
+  if (free('look')) {
+    if (game.mode === 'interview' && game.res.avatar?.[p0.id]?.src !== 'ai') {
+      runAI(game.id, 'look', (o) => aiCharacter(game, p0.id, game.lang, traits, o).then((av) => put((g) => { g.res.avatar[p0.id] = { ...av, svg: g.res.avatar[p0.id]?.svg }; }))).catch(() => {});
+    } else if (game.mode === 'self' && game.res.portrait?.auto) {
+      runAI(game.id, 'look', (o) => aiPortrait(game, game.lang, traits, o).then((r) => put((g) => { g.res.portrait = r.portrait; g.res.avatar[p0.id] = r.avatar; }))).catch(() => {});
+    }
+  }
+  if (game.mode === 'interview' && game.host?.surprise !== false && !game.res.gifts && free('gifts')) giftsFor(game).catch(() => {});
+}
 export async function giftsFor(game, { force = false, pid } = {}) {
   const g = store.game(game.id) || game;
   if (g.res?.gifts && !g.res.gifts.auto && !force) return g.res.gifts;
   const cur = g.res?.cur || E.guessCurrency(g);
   const target = pid || (g.mode === 'reply' ? 'c' : g.players[0].id);
-  const gifts = await aiGifts(g, g.lang, cur, target);
-  const fresh = store.game(g.id) || g;
-  fresh.res = fresh.res || {};
-  fresh.res.gifts = gifts; fresh.res.cur = gifts.currency;
-  store.saveGame(fresh);
-  return gifts;
+  return runAI(g.id, 'gifts', (o) => aiGifts(g, g.lang, cur, target, o).then((gifts) => {
+    const fresh = store.game(g.id) || g;
+    fresh.res = fresh.res || {};
+    fresh.res.gifts = gifts; fresh.res.cur = gifts.currency;
+    store.saveGame(fresh);
+    return gifts;
+  }));
 }
 // The gift ideas the envelope shows right now: AI ones when they exist, otherwise the built-in ones.
 export function giftIdeas(game) {
